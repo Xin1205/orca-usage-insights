@@ -3,10 +3,22 @@
 // 只留 Claude Code 與 Codex 的對話紀錄讀法，改成讀「最近 N 小時有動的房」，所以 Claude 桌面版的房也算得到；
 // 房名改用對話標題（custom-title，1.3.4 起再備援 agent-name、summary），視窗大小改成依模型對照表＋設定可改（原版把 claude-opus-5-5 判成 100 萬，實際 50 萬）。
 // 只讀數字與標題，不保留訊息內容，也不寫任何檔案。
-import { open, readdir, stat } from 'node:fs/promises';
+import { open, readFile, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { hitRate } from '../core/cache-hit.mjs';
 import { addAssistant, createSpeedState, markStart, outputSpeed } from '../core/output-speed.mjs';
+
+// 1.3.5：歐卡機器人的房（工作資料夾是 ~/.orca/bots/<資料夾>）房名前面加機器人名字（讀該資料夾 bot.json 的 name），例如「沈聽晚｜Home」。
+const BOT_DIR = /[\\/]\.orca[\\/]bots[\\/][^\\/]+[\\/]*$/i;
+export async function botName(cwd) {
+  if (typeof cwd !== 'string' || !BOT_DIR.test(cwd)) return null;
+  try {
+    const name = JSON.parse(await readFile(join(cwd, 'bot.json'), 'utf8'))?.name;
+    return typeof name === 'string' && name.trim() ? name.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 const CHUNK_BYTES = 1 << 20;
 const FIRST_LINE_LIMIT = 1 << 20;
@@ -271,6 +283,8 @@ export function createContextReader({ home }) {
       if (session.helper && !session.title) continue;
       // 繁中版：房的資料夾已不存在（房或專案已刪、工作副本已清），就不算進來。
       if (session.cwd && !(await stat(session.cwd).catch(() => null))?.isDirectory()) continue;
+      const bot = await botName(session.cwd);
+      if (bot) session.title = `${bot}｜${session.title ?? session.workspace ?? 'Home'}`;
       const { named, seen, cwd, titles, helper, firstUserSeen, speed, ...plain } = session;
       const cache = { ...plain.cache, hitRate: hitRate(plain.cache) };
       sessions.push(withWindow({ ...plain, cache, outputSpeed: outputSpeed(speed), context: { ...plain.context } }, windows, claudeDefault));
