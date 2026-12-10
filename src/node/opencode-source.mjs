@@ -36,7 +36,7 @@ export function createOpencodeSource({
       found = await findOpencodeDbs({ fs, platform, env, home });
     } catch (error) {
       out.errors++;
-      out.folder = folder({ path: 'opencode', state: 'warning', message: `Cannot list OpenCode data (${error?.code ?? 'error'})` });
+      out.folder = folder({ path: 'opencode', state: 'warning', message: `無法列出 OpenCode 資料（${error?.code ?? 'error'}）` });
       return out;
     }
     if (found.missing) {
@@ -68,12 +68,12 @@ export function createOpencodeSource({
         key = await opencodeKey({ fs, path: db.path });
       } catch {
         out.errors++;
-        warn('Some OpenCode data could not be read');
+        warn('有些 OpenCode 資料讀不到');
         continue;
       }
       if (key === null) {
         if (dbs.delete(db.path)) out.changed = dirty = true;
-        warn('OpenCode database not found');
+        warn('找不到 OpenCode 資料庫');
         continue;
       }
       let entry = dbs.get(db.path);
@@ -97,7 +97,7 @@ export function createOpencodeSource({
           warn(result.error);
         } else {
           out.errors++;
-          warn('Some OpenCode data could not be read');
+          warn('有些 OpenCode 資料讀不到');
         }
       }
       // On a transient read failure the last good table stays, so usage never flickers out of the totals.

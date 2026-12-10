@@ -2,9 +2,9 @@
   "manifestVersion": 2,
   "id": "usage-insights",
   "name": "Usage Insights",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "execution": "trusted-worker",
-  "description": "Charts of your Claude Code, Codex and OpenCode token use and estimated API cost by day, project, model and machine, plus a Breakdown of what the spend went on, down to the file or command, with prompts your agent can use to explain the costly patterns. Reads local transcripts and any SSH hosts you add.",
+  "description": "（繁中版）用圖表看 Claude Code、Codex 和 OpenCode 的 token 用量與預估 API 費用，可依日期、專案、模型和電腦分類；「細目」會拆到每個檔案或指令，並產生提示詞讓你的代理解釋花費高的原因。只讀本機對話紀錄和你自己加的 SSH 主機。",
   "author": {
     "name": "Etherll",
     "url": "https://github.com/Etherll"
@@ -21,7 +21,7 @@
     "panels": [
       {
         "id": "insights",
-        "title": "Usage Insights",
+        "title": "用量分析",
         "icon": "bar-chart-3",
         "entry": "panel/index.html"
       }
@@ -29,7 +29,7 @@
     "commands": [
       {
         "id": "toggleSidebar",
-        "title": "Usage Insights: Show or hide the right sidebar",
+        "title": "用量分析：顯示或隱藏右側邊欄",
         "action": "sidebar.right.toggle"
       }
     ],
@@ -38,7 +38,7 @@
         "id": "today",
         "text": "—",
         "icon": "bar-chart-3",
-        "tooltip": "Usage Insights",
+        "tooltip": "用量分析",
         "command": "toggleSidebar"
       }
     ],
@@ -50,8 +50,8 @@
     "settings": [
       {
         "key": "extraClaudeFolders",
-        "title": "Extra Claude Code folders",
-        "description": "One folder per line, read along with ~/.claude. Use a folder that holds a projects directory, or a folder of Claude Code .jsonl transcripts.",
+        "title": "額外的 Claude Code 資料夾",
+        "description": "一行一個資料夾，會和 ~/.claude 一起讀取。可以填含有 projects 資料夾的位置，或直接放 Claude Code .jsonl 對話紀錄的資料夾。",
         "type": "string",
         "multiline": true,
         "default": "",
@@ -59,8 +59,8 @@
       },
       {
         "key": "extraCodexFolders",
-        "title": "Extra Codex folders",
-        "description": "One folder per line, read along with ~/.codex. Use a folder that holds a sessions directory, or a folder of Codex .jsonl transcripts.",
+        "title": "額外的 Codex 資料夾",
+        "description": "一行一個資料夾，會和 ~/.codex 一起讀取。可以填含有 sessions 資料夾的位置，或直接放 Codex .jsonl 對話紀錄的資料夾。",
         "type": "string",
         "multiline": true,
         "default": "",
@@ -68,8 +68,8 @@
       },
       {
         "key": "sshHosts",
-        "title": "SSH hosts",
-        "description": "One host per line: a name from ~/.ssh/config, or user@host. Key or ssh-agent login only; passwords are not supported. The remote must be Linux or macOS.",
+        "title": "SSH 主機",
+        "description": "一行一台主機：填 ~/.ssh/config 裡的名稱，或 user@host。只支援金鑰或 ssh-agent 登入，不支援密碼。遠端必須是 Linux 或 macOS。留空就不會連線。",
         "type": "string",
         "multiline": true,
         "default": "",
@@ -77,8 +77,8 @@
       },
       {
         "key": "disabledFolders",
-        "title": "Turned-off transcript folders",
-        "description": "One folder per line. Usage from these folders is left out until you take them off this list. Click a folder in the panel's source list to turn it off or on.",
+        "title": "不計入的對話紀錄資料夾",
+        "description": "一行一個資料夾。這些資料夾的用量不會計入，直到你把它從清單拿掉。也可以在面板的來源清單點資料夾來切換。",
         "type": "string",
         "multiline": true,
         "default": "",
@@ -86,8 +86,8 @@
       },
       {
         "key": "defaultRange",
-        "title": "Default range",
-        "description": "The range the panel opens on, and goes back to when you clear a custom range.",
+        "title": "預設期間",
+        "description": "面板打開時顯示的期間；清除自訂期間後也會回到這裡。",
         "type": "string",
         "default": "7d",
         "enum": [
@@ -98,11 +98,11 @@
           "all"
         ],
         "enumLabels": [
-          "Today",
-          "7d",
-          "30d",
-          "90d",
-          "All"
+          "今天",
+          "7 天",
+          "30 天",
+          "90 天",
+          "全部"
         ]
       }
     ]

@@ -909,7 +909,7 @@ test('a missing extra folder is a warning with no error and no records', async (
   const result = await scanner.scan();
   assert.equal(result.errors, 0);
   assert.equal(result.records.length, 1, 'only the default root contributes');
-  assert.deepEqual(extraFolders(result), [{ path: missing, kind: 'claude', state: 'warning', files: 0, records: 0, message: 'Folder not found' }]);
+  assert.deepEqual(extraFolders(result), [{ path: missing, kind: 'claude', state: 'warning', files: 0, records: 0, message: '找不到資料夾' }]);
 });
 
 test('an extra folder path that names a file is a warning, not a read error', async (t) => {
@@ -920,7 +920,7 @@ test('an extra folder path that names a file is a warning, not a read error', as
   scanner.setExtraRoots({ claude: [file], codex: [] });
   const result = await scanner.scan();
   assert.equal(result.errors, 0);
-  assert.deepEqual(extraFolders(result), [{ path: file, kind: 'claude', state: 'warning', files: 0, records: 0, message: 'Not a folder' }]);
+  assert.deepEqual(extraFolders(result), [{ path: file, kind: 'claude', state: 'warning', files: 0, records: 0, message: '不是資料夾' }]);
 });
 
 test('an extra folder that is a default root is counted once, through its symlink too', async (t) => {
@@ -1140,7 +1140,7 @@ test('temporary extra-root stat denial preserves warm records but ENOENT does no
   const failed = await scanner.scan({ force: true });
   assert.equal(failed.records.length, 1);
   assert.equal(failed.errors, 1);
-  assert.deepEqual(extraFolders(failed), [{ path: backup, kind: 'claude', state: 'warning', files: 0, records: 1, message: 'Cannot open folder (EACCES)' }]);
+  assert.deepEqual(extraFolders(failed), [{ path: backup, kind: 'claude', state: 'warning', files: 0, records: 1, message: '無法開啟資料夾（EACCES）' }]);
   failure = null;
   assert.equal((await scanner.scan({ force: true })).records.length, 1);
   failure = 'ENOENT';

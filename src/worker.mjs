@@ -177,7 +177,7 @@ export function startWorker(orca, scanner, {
     if (!view || view.prices?.version !== catalog.version) view = await breakdown(options, { waitMs: 600_000 });
     const finding = view?.findings?.find((f) => f.id === options.findingId);
     if (!finding) throw invalidParams('unknown findingId');
-    return { ...buildExplainPrompt(finding, { harnessLabel: providerLabel(finding.harness, 'this agent'), platform }), estUsd: null };
+    return { ...buildExplainPrompt(finding, { harnessLabel: providerLabel(finding.harness, '這個代理'), platform }), estUsd: null };
   }
 
   // The range's first local day less a day of margin for time zones and clock skew. 0 for 'all'.
@@ -333,7 +333,7 @@ export function startWorker(orca, scanner, {
     try {
       return { scope: { roots: await worktreeRoots(), caseInsensitive: platform === 'win32' } };
     } catch (error) {
-      return { scopeError: `Worktree scope unavailable: ${shortMessage(error)}` };
+      return { scopeError: `無法套用工作樹範圍：${shortMessage(error)}` };
     }
   }
 
@@ -519,7 +519,7 @@ export function startWorker(orca, scanner, {
     const local = {
       id: 'local',
       kind: 'local',
-      label: 'This machine',
+      label: '這台電腦',
       state: 'ok',
       files: result.files,
       records: result.records.length,
@@ -527,13 +527,13 @@ export function startWorker(orca, scanner, {
     };
     const notes = [];
     if (result.errors > 0) {
-      notes.push(`${result.errors === 1 ? '1 transcript file' : `${result.errors} transcript files`} could not be read`);
+      notes.push(`有 ${result.errors} 個對話紀錄檔讀不到`);
     }
     const zstd = result.skipped?.zstd ?? 0;
     const tooLarge = result.skipped?.tooLarge ?? 0;
-    if (zstd > 0) notes.push(`${zstd} compressed Codex ${zstd === 1 ? 'file' : 'files'} skipped: zstd unavailable`);
-    if (tooLarge > 0) notes.push(`${tooLarge} compressed Codex ${tooLarge === 1 ? 'file' : 'files'} skipped: too large`);
-    if (notes.length > 0) Object.assign(local, { state: 'warning', message: notes.join('; ') });
+    if (zstd > 0) notes.push(`略過 ${zstd} 個壓縮的 Codex 檔：無法解壓縮 zstd`);
+    if (tooLarge > 0) notes.push(`略過 ${tooLarge} 個壓縮的 Codex 檔：檔案太大`);
+    if (notes.length > 0) Object.assign(local, { state: 'warning', message: notes.join('；') });
     // Every transcript root: the defaults, environment and Orca account homes, and the extra folders.
     const folders = (result.folders ?? []).map((folder) => ({
       id: `folder:${folder.path}`,
@@ -823,10 +823,10 @@ export function statusText(report) {
   const last = report?.daily?.[report.daily.length - 1];
   const read = last?.cacheRead ?? 0;
   const denom = read + (last?.input ?? 0) + (last?.cacheWrite ?? 0);
-  const hit = denom > 0 ? `${Math.min(99.9, Math.round((read / denom) * 1000) / 10).toFixed(1)}% cache hits` : 'no cache use yet';
+  const hit = denom > 0 ? `快取命中 ${Math.min(99.9, Math.round((read / denom) * 1000) / 10).toFixed(1)}%` : '還沒用到快取';
   return {
-    text: `${compact(today.total)} today`,
-    tooltip: `Today: ${compact(today.total)} tokens · $${(today.costUsd ?? 0).toFixed(2)} est. · ${hit}. Click to show or hide the sidebar.`,
+    text: `今天 ${compact(today.total)}`,
+    tooltip: `今天：${compact(today.total)} token · 預估 $${(today.costUsd ?? 0).toFixed(2)} · ${hit}。點一下可顯示或隱藏側邊欄。`,
   };
 }
 

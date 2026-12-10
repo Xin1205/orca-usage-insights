@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
-<title>Usage Insights</title>
+<title>用量分析</title>
 <style>:root {
   --bg: var(--orca-background, #111111);
   --fg: var(--orca-foreground, #ececec);
@@ -438,65 +438,65 @@ button.src:disabled { cursor: progress; opacity: .7; }
   <section class="hero">
     <div id="banner" class="banner-wrap"></div>
     <div class="hero-text">
-      <h1>Usage Insights</h1>
-      <p id="updated" class="muted">Reading your Claude Code, Codex and OpenCode usage…</p>
+      <h1>用量分析</h1>
+      <p id="updated" class="muted">正在讀取你的 Claude Code、Codex 和 OpenCode 用量…</p>
     </div>
     <div class="hero-stat"><strong id="hero-total"></strong><span id="hero-sub" class="muted"></span></div>
   </section>
 
-  <nav class="controls" aria-label="Filters">
-    <div class="seg" role="radiogroup" aria-label="View" id="view">
-      <button role="radio" data-view="usage" aria-checked="true">Usage</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1">Breakdown</button>
+  <nav class="controls" aria-label="篩選">
+    <div class="seg" role="radiogroup" aria-label="檢視" id="view">
+      <button role="radio" data-view="usage" aria-checked="true">用量</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1">細目</button>
     </div>
-    <div class="seg" role="radiogroup" aria-label="Range" id="ranges">
-      <button role="radio" data-range="1d" aria-checked="false" tabindex="-1">Today</button><button role="radio" data-range="7d" aria-checked="true">7d</button><button role="radio" data-range="30d" aria-checked="false" tabindex="-1">30d</button><button role="radio" data-range="90d" aria-checked="false" tabindex="-1">90d</button><button role="radio" data-range="all" aria-checked="false" tabindex="-1">All</button><button role="radio" data-range="custom" aria-checked="false" tabindex="-1" aria-controls="custom-range">Custom</button>
+    <div class="seg" role="radiogroup" aria-label="期間" id="ranges">
+      <button role="radio" data-range="1d" aria-checked="false" tabindex="-1">今天</button><button role="radio" data-range="7d" aria-checked="true">7 天</button><button role="radio" data-range="30d" aria-checked="false" tabindex="-1">30 天</button><button role="radio" data-range="90d" aria-checked="false" tabindex="-1">90 天</button><button role="radio" data-range="all" aria-checked="false" tabindex="-1">全部</button><button role="radio" data-range="custom" aria-checked="false" tabindex="-1" aria-controls="custom-range">自訂</button>
     </div>
-    <div class="seg" role="radiogroup" aria-label="Measure" id="metric">
-      <button role="radio" data-metric="tokens" aria-checked="true">Tokens</button><button role="radio" data-metric="cost" aria-checked="false" tabindex="-1">Cost</button>
+    <div class="seg" role="radiogroup" aria-label="計算方式" id="metric">
+      <button role="radio" data-metric="tokens" aria-checked="true">Token</button><button role="radio" data-metric="cost" aria-checked="false" tabindex="-1">費用</button>
     </div>
     <div class="filters-wrap">
       <button class="filter-btn" id="filters-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-pop">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        Filters<span class="count" id="filters-count" hidden></span>
+        篩選<span class="count" id="filters-count" hidden></span>
       </button>
-      <div class="popover" id="filters-pop" role="dialog" aria-label="Filters" hidden>
+      <div class="popover" id="filters-pop" role="dialog" aria-label="篩選" hidden>
         <section class="pop-section">
-          <h3 class="pop-title" id="scope-title">Sessions</h3>
+          <h3 class="pop-title" id="scope-title">工作階段</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="scope-title" id="scope">
-            <button role="radio" data-scope="all" aria-checked="true"><span class="dot" aria-hidden="true"></span><span><b>All sessions</b><small>Everything on the sources below</small></span></button>
-            <button role="radio" data-scope="worktrees" aria-checked="false" tabindex="-1"><span class="dot" aria-hidden="true"></span><span><b>Orca worktrees only</b><small>Sessions that ran inside a worktree</small></span></button>
+            <button role="radio" data-scope="all" aria-checked="true"><span class="dot" aria-hidden="true"></span><span><b>全部工作階段</b><small>下方所有來源的內容</small></span></button>
+            <button role="radio" data-scope="worktrees" aria-checked="false" tabindex="-1"><span class="dot" aria-hidden="true"></span><span><b>僅限 Orca 工作樹</b><small>在工作樹裡執行的工作階段</small></span></button>
           </div>
         </section>
         <section class="pop-section" id="sec-providers" hidden>
-          <h3 class="pop-title" id="providers-title">Provider</h3>
+          <h3 class="pop-title" id="providers-title">工具</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="providers-title" id="providers"></div>
         </section>
         <section class="pop-section" id="sec-models">
-          <h3 class="pop-title" id="models-title">Models</h3>
-          <label class="sr-only" for="model-search">Search models</label>
-          <input type="search" id="model-search" class="model-search" placeholder="Search models…" autocomplete="off">
-          <button class="link-btn" id="models-all">All models</button>
+          <h3 class="pop-title" id="models-title">模型</h3>
+          <label class="sr-only" for="model-search">搜尋模型</label>
+          <input type="search" id="model-search" class="model-search" placeholder="搜尋模型…" autocomplete="off">
+          <button class="link-btn" id="models-all">所有模型</button>
           <div class="model-list" role="group" aria-labelledby="models-title" id="models"></div>
         </section>
         <section class="pop-section" id="sec-hosts" hidden>
-          <h3 class="pop-title" id="hosts-title">Machine</h3>
+          <h3 class="pop-title" id="hosts-title">電腦</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="hosts-title" id="hosts"></div>
         </section>
         <section class="pop-section" id="sec-cache">
-          <label class="toggle"><input type="checkbox" id="cache" checked> Include cache tokens</label>
+          <label class="toggle"><input type="checkbox" id="cache" checked> 包含快取 token</label>
         </section>
-        <footer class="pop-foot"><button class="link-btn" id="filters-reset">Reset filters</button><button class="link-btn" id="filters-done">Done</button></footer>
+        <footer class="pop-foot"><button class="link-btn" id="filters-reset">重設篩選</button><button class="link-btn" id="filters-done">完成</button></footer>
       </div>
     </div>
-    <div class="chips" id="chips" aria-label="Active filters"></div>
-    <button class="icon-btn" id="refresh" title="Rescan transcripts" aria-label="Rescan transcripts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+    <div class="chips" id="chips" aria-label="已套用的篩選"></div>
+    <button class="icon-btn" id="refresh" title="重新掃描對話紀錄" aria-label="重新掃描對話紀錄"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
   </nav>
 
-  <section id="custom-range" class="custom-range" aria-label="Custom date range" hidden>
-    <label>Start date<input type="date" id="start-date" aria-describedby="date-hint date-error"></label>
-    <label>End date<input type="date" id="end-date" aria-describedby="date-hint date-error"></label>
-    <button id="date-apply" class="filter-btn">Apply</button>
-    <p id="date-hint" class="muted">Inclusive dates in your local time zone. Use the same date for one day.</p>
+  <section id="custom-range" class="custom-range" aria-label="自訂日期範圍" hidden>
+    <label>開始日期<input type="date" id="start-date" aria-describedby="date-hint date-error"></label>
+    <label>結束日期<input type="date" id="end-date" aria-describedby="date-hint date-error"></label>
+    <button id="date-apply" class="filter-btn">套用</button>
+    <p id="date-hint" class="muted">以你所在時區的日期計算，含開始與結束當天。只看一天就選同一天。</p>
     <p id="date-error" class="date-error" role="alert" hidden></p>
   </section>
   <p id="selection-summary" class="muted" aria-live="polite"></p>
@@ -504,7 +504,7 @@ button.src:disabled { cursor: progress; opacity: .7; }
   <p id="status" class="status" role="status" hidden></p>
   <p id="notice" class="notice" role="status" hidden></p>
   <p id="note" class="notice note" hidden></p>
-  <section id="sources" class="sources" aria-label="Sources" hidden></section>
+  <section id="sources" class="sources" aria-label="來源" hidden></section>
   <div id="skeleton" class="skeleton" aria-hidden="true">
     <div class="sk-tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <i class="sk-card tall"></i><i class="sk-card"></i>
@@ -524,72 +524,72 @@ button.src:disabled { cursor: progress; opacity: .7; }
           <div class="totals" id="totals"></div>
         </div>
         <div class="ov-right">
-          <header><h2 id="trend-title">Daily by provider</h2></header>
+          <header><h2 id="trend-title">各工具每日用量</h2></header>
           <div id="trend"></div>
         </div>
       </div>
-      <h2 class="sub-h">Tokens by type</h2>
+      <h2 class="sub-h">各類 token</h2>
       <div id="typebar"></div>
       <ul class="legend" id="type-legend"></ul>
     </article>
 
     <article class="card">
-      <header><h2>Daily usage</h2><p class="muted" id="daily-sub"></p></header>
+      <header><h2>每日用量</h2><p class="muted" id="daily-sub"></p></header>
       <div id="daily"></div>
       <ul class="legend" id="daily-legend"></ul>
     </article>
 
     <div class="grid-2">
       <article class="card">
-        <header><h2>Activity</h2><span class="pill" id="peak"></span></header>
-        <p class="muted">Last 26 weeks with the selected filters, whatever the date range.</p>
+        <header><h2>活動</h2><span class="pill" id="peak"></span></header>
+        <p class="muted">最近 26 週（套用篩選，但不受期間影響）。</p>
         <div id="calendar" class="scroll-x"></div>
-        <div class="scale"><span class="muted">Less</span><i class="cell q0"></i><i class="cell q1"></i><i class="cell q2"></i><i class="cell q3"></i><i class="cell q4"></i><span class="muted">More</span></div>
+        <div class="scale"><span class="muted">少</span><i class="cell q0"></i><i class="cell q1"></i><i class="cell q2"></i><i class="cell q3"></i><i class="cell q4"></i><span class="muted">多</span></div>
       </article>
       <article class="card">
-        <header><h2>Rhythm</h2></header>
-        <p class="muted">When you work in the date range, by weekday and hour.</p>
+        <header><h2>作息節奏</h2></header>
+        <p class="muted">這段期間你在星期幾、幾點工作。</p>
         <div id="punch" class="scroll-x"></div>
       </article>
     </div>
 
     <article class="card">
-      <header><h2>Ranking</h2>
-        <div class="seg" role="radiogroup" aria-label="Rank by" id="bd-mode"><button role="radio" data-mode="model" aria-checked="true">By model</button><button role="radio" data-mode="day" aria-checked="false" tabindex="-1">By day</button><button role="radio" data-mode="day-model" aria-checked="false" tabindex="-1">Date × model</button></div>
+      <header><h2>排行</h2>
+        <div class="seg" role="radiogroup" aria-label="排行方式" id="bd-mode"><button role="radio" data-mode="model" aria-checked="true">依模型</button><button role="radio" data-mode="day" aria-checked="false" tabindex="-1">依日期</button><button role="radio" data-mode="day-model" aria-checked="false" tabindex="-1">日期 × 模型</button></div>
       </header>
-      <label class="rank-sort" for="rank-sort">Sort rows
-        <select id="rank-sort"><option value="default">Default</option><option value="date-desc">Date: newest first</option><option value="date-asc">Date: oldest first</option><option value="model-asc">Model: A–Z</option><option value="tokens-desc">Tokens: highest first</option><option value="tokens-asc">Tokens: lowest first</option></select>
+      <label class="rank-sort" for="rank-sort">排序
+        <select id="rank-sort"><option value="default">預設</option><option value="date-desc">日期：新到舊</option><option value="date-asc">日期：舊到新</option><option value="model-asc">模型：A–Z</option><option value="tokens-desc">Token：多到少</option><option value="tokens-asc">Token：少到多</option></select>
       </label>
       <p id="rank-note" class="muted"></p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Usage ranking, scroll sideways for more columns"><table class="bd" id="breakdown"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="用量排行，左右捲動可看更多欄位"><table class="bd" id="breakdown"></table></div>
     </article>
 
     <div class="grid-2">
       <article class="card">
-        <header><h2>Token mix</h2></header>
+        <header><h2>Token 組成</h2></header>
         <div class="mix"><div id="donut"></div><ul class="legend legend-col" id="mix-legend"></ul></div>
       </article>
       <article class="card">
-        <header><h2>Projects</h2></header>
+        <header><h2>專案</h2></header>
         <div id="projects"></div>
       </article>
     </div>
 
-    <p class="footnote muted">Read from Claude Code and Codex transcripts and the local OpenCode database on this machine, including Orca's account homes, and the folders and SSH hosts in Settings. Account histories are combined. No usage data is sent anywhere. Cost is an estimate at list API prices.</p>
+    <p class="footnote muted">資料來自這台電腦的 Claude Code、Codex 對話紀錄與 OpenCode 本機資料庫（含 Orca 的帳號資料夾），以及設定裡加的資料夾和 SSH 主機。各帳號的紀錄合併計算。用量資料不會傳到任何地方。費用是以 API 定價估算。</p>
   </section>
-  <section id="bd" aria-label="Breakdown" hidden>
+  <section id="bd" aria-label="細目" hidden>
     <p id="bd-status" class="status" role="status" hidden></p>
-    <button id="bd-stale" class="stale" hidden>New usage since this view · Update</button>
+    <button id="bd-stale" class="stale" hidden>這個畫面之後有新用量 · 更新</button>
     <div id="bd-body" hidden>
       <article class="card" id="bd-head"></article>
       <article class="card">
-        <header><h2>Where it went</h2><span class="muted small">Projects › folders › files, commands and tools</span></header>
-        <nav class="crumbs" id="bd-crumbs" aria-label="Location"></nav>
+        <header><h2>錢花在哪</h2><span class="muted small">專案 › 資料夾 › 檔案、指令和工具</span></header>
+        <nav class="crumbs" id="bd-crumbs" aria-label="位置"></nav>
         <div id="bd-tree"></div>
       </article>
       <section aria-labelledby="bd-find-title" class="findings-wrap">
-        <h2 id="bd-find-title">Patterns worth a look</h2>
-        <p class="muted small">Each card is one pattern and what it cost. They overlap, so they don't add up. Explain gives you a prompt for your own agent to find the cause.</p>
+        <h2 id="bd-find-title">值得看看的模式</h2>
+        <p class="muted small">每張卡是一種模式和它的花費。模式之間會重疊，所以不能相加。按「解釋原因」會產生提示詞，讓你自己的代理去找原因。</p>
         <div class="findings" id="bd-findings"></div>
       </section>
       <article class="card" id="bd-not" hidden></article>
@@ -597,20 +597,20 @@ button.src:disabled { cursor: progress; opacity: .7; }
     </div>
   </section>
 
-  <section id="prices" class="prices" aria-label="Prices" hidden></section>
+  <section id="prices" class="prices" aria-label="價格" hidden></section>
 
   <dialog id="sync-dlg" aria-labelledby="sync-title">
-    <header><h2 id="sync-title">Sync prices</h2><button class="icon-btn" data-close aria-label="Close">✕</button></header>
-    <p class="muted small">Fetches public price lists from LiteLLM and models.dev. Nothing about your usage is sent. Only the rows you tick are applied, and Undo puts the previous prices back.</p>
+    <header><h2 id="sync-title">同步價格</h2><button class="icon-btn" data-close aria-label="關閉">✕</button></header>
+    <p class="muted small">會從 LiteLLM 和 models.dev 下載公開的價目表，不會送出任何用量資料。只有你勾選的項目會套用，按「復原」可還原先前的價格。</p>
     <div id="sync-body" class="dlg-body"></div>
-    <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="sync-apply" disabled>Apply ticked</button></footer>
+    <footer><button class="btn" data-close>取消</button><button class="btn primary" id="sync-apply" disabled>套用勾選項目</button></footer>
   </dialog>
 
   <dialog id="explain-dlg" aria-labelledby="explain-title">
-    <header><h2 id="explain-title">Explain this pattern</h2><button class="icon-btn" data-close aria-label="Close">✕</button></header>
-    <p class="muted small">Paste this into Claude Code or Codex in any folder. The agent reads the transcript excerpts listed in the prompt and sends them to its model provider, like any other file it reads.</p>
-    <textarea id="explain-text" readonly rows="12" spellcheck="false" aria-label="Prompt"></textarea>
-    <footer><span class="muted small" id="explain-size"></span><button class="btn" data-close>Close</button><button class="btn primary" id="explain-copy">Copy prompt</button></footer>
+    <header><h2 id="explain-title">解釋這個模式</h2><button class="icon-btn" data-close aria-label="關閉">✕</button></header>
+    <p class="muted small">把這段貼到任何資料夾的 Claude Code 或 Codex。代理會讀提示詞裡列出的對話紀錄片段，並像讀其他檔案一樣把內容送給它的模型服務。</p>
+    <textarea id="explain-text" readonly rows="12" spellcheck="false" aria-label="提示詞"></textarea>
+    <footer><span class="muted small" id="explain-size"></span><button class="btn" data-close>關閉</button><button class="btn primary" id="explain-copy">複製提示詞</button></footer>
   </dialog>
   <div id="tip" class="tip" role="tooltip" hidden></div>
 </main>
@@ -697,11 +697,11 @@ function providerLabel(provider, fallback = provider) {
 // panel.js reads these from here. build.mjs drops this line, since both modules are bundled once.
 
 const TOKEN_KEYS = ['input', 'output', 'cacheRead', 'cacheWrite']
-const TOKEN_LABELS = { input: 'Input', output: 'Output', cacheRead: 'Cache read', cacheWrite: 'Cache write' }
+const TOKEN_LABELS = { input: '輸入', output: '輸出', cacheRead: '快取讀取', cacheWrite: '快取寫入' }
 const TOKEN_COLORS = { input: 'var(--s1)', output: 'var(--s2)', cacheRead: 'var(--s3)', cacheWrite: 'var(--s4)' }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六']
 
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -726,7 +726,7 @@ function dayLabel(day, x, y, anchor, withWeekday) {
 
 function shortDay(day) {
   const [, m, d] = day.split('-')
-  return `${MONTHS[Number(m) - 1]} ${Number(d)}`
+  return `${Number(m)}/${Number(d)}`
 }
 
 function svg(w, h, body, label) {
@@ -734,13 +734,13 @@ function svg(w, h, body, label) {
 }
 
 function empty(w, h, label) {
-  return svg(w, h, `<text x="${w / 2}" y="${h / 2}" class="t-muted" text-anchor="middle" dominant-baseline="middle">No usage yet</text>`, label)
+  return svg(w, h, `<text x="${w / 2}" y="${h / 2}" class="t-muted" text-anchor="middle" dominant-baseline="middle">還沒有用量</text>`, label)
 }
 
 // Daily stacked bars. Segments stack bottom-up in `keys` order with a 2px surface gap,
 // the bar's top is rounded via a clip path, and every bar carries a tooltip payload.
 function stackedBars(daily, { keys = TOKEN_KEYS, width = 360, height = 170, id = 'sb', colors = TOKEN_COLORS, labels = TOKEN_LABELS, fmt = null } = {}) {
-  const label = 'Daily usage'
+  const label = '每日用量'
   if (!daily?.length) return empty(width, height, label)
   const withWeekday = daily.length <= 14
   const top = 18
@@ -808,7 +808,7 @@ function levels(values) {
 
 // GitHub-style calendar: columns are weeks (Sun..Sat rows), oldest left.
 function calendarHeatmap(calendar, { cell = 11, gap = 2 } = {}) {
-  const label = 'Daily activity calendar'
+  const label = '每日活動日曆'
   if (!calendar?.length) return empty(300, 100, label)
   const first = new Date(calendar[0].day + 'T00:00:00')
   const offset = first.getDay()
@@ -834,7 +834,7 @@ function calendarHeatmap(calendar, { cell = 11, gap = 2 } = {}) {
         lastMonth = month
       }
     }
-    const tip = esc(JSON.stringify({ title: shortDay(d.day), rows: [['Tokens', d.total]] }))
+    const tip = esc(JSON.stringify({ title: shortDay(d.day), rows: [['Token', d.total]] }))
     body += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" class="mark cell q${lv[i]}" data-tip="${tip}"/>`
   })
   for (const r of [1, 3, 5]) body += `<text x="0" y="${top + r * step + cell - 2}" class="t-muted">${WEEKDAYS[r]}</text>`
@@ -843,7 +843,7 @@ function calendarHeatmap(calendar, { cell = 11, gap = 2 } = {}) {
 
 // Weekday x hour punch card; dot area follows the value.
 function punchCard(grid, { cell = 13 } = {}) {
-  const label = 'Activity by weekday and hour'
+  const label = '依星期與時段的活動'
   const values = Array.from({ length: 168 }, (_, i) => Number(grid?.[i]) || 0)
   const max = Math.max(...values)
   const left = 28
@@ -858,7 +858,7 @@ function punchCard(grid, { cell = 13 } = {}) {
       const cx = left + hr * cell + cell / 2
       const cy = d * cell + cell / 2
       const r = v > 0 ? Math.max(1.5, Math.sqrt(v / max) * (cell / 2 - 1)) : 1
-      const tip = esc(JSON.stringify({ title: `${WEEKDAYS[d]} ${String(hr).padStart(2, '0')}:00`, rows: [['Tokens', v]] }))
+      const tip = esc(JSON.stringify({ title: `${WEEKDAYS[d]} ${String(hr).padStart(2, '0')}:00`, rows: [['Token', v]] }))
       body += `<g class="mark" data-tip="${tip}"><rect x="${cx - cell / 2}" y="${cy - cell / 2}" width="${cell}" height="${cell}" class="hit"/>`
       body += `<circle cx="${cx}" cy="${cy}" r="${r}" class="${v > 0 ? 'dot' : 'dot-empty'}"/></g>`
     }
@@ -869,7 +869,7 @@ function punchCard(grid, { cell = 13 } = {}) {
 
 // Ring chart with 2px gaps between segments. segments: [{ label, value, color }]
 function donut(segments, { size = 132, thickness = 16, centerLabel = 'tokens' } = {}) {
-  const label = 'Token mix'
+  const label = 'Token 組成'
   const total = (segments || []).reduce((s, x) => s + (x.value > 0 ? x.value : 0), 0)
   const r = (size - thickness) / 2
   const c = size / 2
@@ -881,7 +881,7 @@ function donut(segments, { size = 132, thickness = 16, centerLabel = 'tokens' } 
     let acc = 0
     for (const s of live) {
       const len = (s.value / total) * circ
-      const tip = esc(JSON.stringify({ title: s.label, rows: [['Tokens', s.value], ['Share', `${((s.value / total) * 100).toFixed(1)}%`]] }))
+      const tip = esc(JSON.stringify({ title: s.label, rows: [['Token', s.value], ['占比', `${((s.value / total) * 100).toFixed(1)}%`]] }))
       body += `<circle class="mark" data-tip="${tip}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${thickness}" stroke-dasharray="${Math.max(0.5, len - gap)} ${circ}" stroke-dashoffset="${-acc}" transform="rotate(-90 ${c} ${c})"/>`
       acc += len
     }
@@ -893,7 +893,7 @@ function donut(segments, { size = 132, thickness = 16, centerLabel = 'tokens' } 
 
 // Horizontal bar list. items: [{ label, value, note? }]
 function hBars(items, { width = 360, row = 24, labelW = Math.min(180, Math.max(110, width * 0.3)), valueW = 64 } = {}) {
-  const label = 'Ranking'
+  const label = '排行'
   if (!items?.length) return empty(width, row * 2, label)
   const max = Math.max(...items.map((i) => i.value), 0)
   const barMax = width - labelW - valueW
@@ -903,7 +903,7 @@ function hBars(items, { width = 360, row = 24, labelW = Math.min(180, Math.max(1
     const w = max > 0 ? Math.max(it.value > 0 ? 3 : 0, (it.value / max) * barMax) : 0
     const maxChars = Math.floor(labelW / 6.6)
     const name = it.label.length > maxChars ? it.label.slice(0, maxChars - 1) + '…' : it.label
-    const tip = esc(JSON.stringify({ title: it.label, rows: [['Tokens', it.value], ...(it.note ? [['', it.note]] : [])] }))
+    const tip = esc(JSON.stringify({ title: it.label, rows: [['Token', it.value], ...(it.note ? [['', it.note]] : [])] }))
     body += `<g class="mark" data-tip="${tip}"><rect x="0" y="${y}" width="${width}" height="${row}" class="hit"/>`
     body += `<text x="0" y="${y + row / 2 + 4}" class="t-label">${esc(name)}</text>`
     body += `<rect x="${labelW}" y="${y + 6}" width="${w}" height="${row - 12}" rx="3" class="bar"/>`
@@ -914,7 +914,7 @@ function hBars(items, { width = 360, row = 24, labelW = Math.min(180, Math.max(1
 
 function sparkline(values, { width = 96, height = 26 } = {}) {
   const v = (values || []).map((x) => Number(x) || 0)
-  if (v.length < 2) return svg(width, height, '', 'Trend')
+  if (v.length < 2) return svg(width, height, '', '趨勢')
   const max = Math.max(...v) || 1
   const pts = v.map((x, i) => [(i / (v.length - 1)) * (width - 4) + 2, height - 3 - (x / max) * (height - 6)])
   const d = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
@@ -966,7 +966,7 @@ function niceMax(v) {
 
 // Smoothed area per provider over days. series: [{ provider, daily: [{ day, total, costUsd }] }]
 function areaTrend(series, { metric = 'total', width = 420, height = 200, fmt = compact, axisFmt = fmt, id = 'tr' } = {}) {
-  const label = 'Daily trend by provider'
+  const label = '各工具每日趨勢'
   const live = (series || []).filter((s) => s.daily?.length)
   if (!live.length) return empty(width, height, label)
   const days = live[0].daily.map((d) => d.day)
@@ -1019,7 +1019,7 @@ function areaTrend(series, { metric = 'total', width = 420, height = 200, fmt = 
 
 // One thin rounded bar split into segments with 2px gaps. segments: [{ label, value, color }]
 function segmentBar(segments, { width = 360, height = 10, id = 'sbar' } = {}) {
-  const label = 'Tokens by type'
+  const label = '各類 token'
   const live = (segments || []).filter((s) => s.value > 0)
   const total = live.reduce((a, s) => a + s.value, 0)
   let body = `<rect x="0" y="0" width="${width}" height="${height}" rx="${height / 2}" class="track-fill"/>`
@@ -1035,7 +1035,7 @@ function segmentBar(segments, { width = 360, height = 10, id = 'sbar' } = {}) {
     body = `<clipPath id="${id}-clip"><rect x="0" y="0" width="${width}" height="${height}" rx="${height / 2}"/></clipPath><g clip-path="url(#${id}-clip)">`
     for (const s of live) {
       const w = small.includes(s) ? minW : (s.value / bigTotal) * bigAvail
-      const tip = esc(JSON.stringify({ title: s.label, rows: [['Tokens', s.value], ['Share', `${((s.value / total) * 100).toFixed(1)}%`]] }))
+      const tip = esc(JSON.stringify({ title: s.label, rows: [['Token', s.value], ['占比', `${((s.value / total) * 100).toFixed(1)}%`]] }))
       body += `<rect class="mark" data-tip="${tip}" x="${xpos.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${height}" fill="${s.color}"/>`
       xpos += w + gap
     }
@@ -1195,7 +1195,7 @@ function pixelBanner(report, opts = {}) {
       x += run
     }
   }
-  return `<svg class="banner" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" role="img" aria-label="Pixel skyline drawn from your usage" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
+  return `<svg class="banner" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" role="img" aria-label="用你的用量畫成的像素天際線" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
 }
 
 // src/panel/breakdown.js
@@ -1203,56 +1203,56 @@ function pixelBanner(report, opts = {}) {
 // access and no dollar math beyond formatting; panel.js owns events and requests.
 
 const BUCKET_INFO = {
-  startup: { label: 'Session start', tip: 'System prompt, tool definitions and memory files loaded before your first message.', color: 'var(--s4)' },
-  tools: { label: 'Tool results', tip: 'File reads, command output and other tool results, paid for again on every turn they stay in context.', color: 'var(--s1)' },
-  messages: { label: 'Your messages', tip: 'What you typed, kept in context.', color: 'var(--s3)' },
-  injected: { label: 'Injected context', tip: 'Reminders, attachments and hook output the harness adds to the conversation.', color: 'var(--s5)' },
-  replies: { label: 'Earlier replies', tip: "The model's own earlier answers, re-read on every turn.", color: 'var(--q4)' },
-  compaction: { label: 'Compaction summaries', tip: 'Summaries written when a long session was compacted.', color: 'var(--s7)' },
-  rebuilds: { label: 'Cache rebuilds', tip: 'Context written to the cache again after it expired, after a model switch, or after compaction.', color: 'var(--s2)' },
-  output: { label: 'Output', tip: 'Tokens the model wrote: answers, tool calls and thinking.', color: 'var(--s6)' },
-  unattributed: { label: 'Unattributed', tip: "Context growth the transcript doesn't explain.", color: 'var(--muted-fg)' },
+  startup: { label: '工作階段開場', tip: '在你第一則訊息之前載入的系統提示詞、工具定義和記憶檔。', color: 'var(--s4)' },
+  tools: { label: '工具結果', tip: '讀檔、指令輸出和其他工具結果；只要留在上下文裡，每個回合都會再付一次錢。', color: 'var(--s1)' },
+  messages: { label: '你的訊息', tip: '你打的字，留在上下文裡。', color: 'var(--s3)' },
+  injected: { label: '注入的內容', tip: '工具自動加進對話的提醒、附件和 hook 輸出。', color: 'var(--s5)' },
+  replies: { label: '先前的回覆', tip: '模型自己之前的回答，每個回合都會再讀一次。', color: 'var(--q4)' },
+  compaction: { label: '壓縮摘要', tip: '長對話被壓縮時寫下的摘要。', color: 'var(--s7)' },
+  rebuilds: { label: '快取重建', tip: '快取過期、換模型或壓縮之後，上下文重新寫進快取的部分。', color: 'var(--s2)' },
+  output: { label: '輸出', tip: '模型寫出的 token：回答、工具呼叫和思考。', color: 'var(--s6)' },
+  unattributed: { label: '無法歸類', tip: '對話紀錄解釋不了的上下文成長。', color: 'var(--muted-fg)' },
 }
 
 const REASON_INFO = {
-  ssh: { label: 'On SSH hosts', next: 'Breakdown reads transcripts on this machine only. SSH usage still counts in the total.' },
-  opencode: { label: 'OpenCode sessions', next: 'Breakdown reads Claude Code and Codex transcripts. OpenCode usage still counts in the total.' },
-  zstd: { label: 'Compressed Codex files', next: "This Orca's Node.js can't read .zst files. Updating Orca fixes it." },
-  'too-large': { label: 'Files too large', next: 'Compressed transcripts over 64 MB are skipped.' },
-  parse: { label: "Files that couldn't be read", next: 'See the This machine status above for which files failed.' },
-  unmatched: { label: 'No transcript detail', next: 'Usage whose transcript lines are gone or trimmed, so it can be counted but not split.' },
-  unpriced: { label: 'Unpriced models', next: 'Add their prices in price-overrides.json (see the README).' },
+  ssh: { label: '在 SSH 主機上', next: '細目只讀這台電腦的對話紀錄；SSH 的用量仍算在總計裡。' },
+  opencode: { label: 'OpenCode 工作階段', next: '細目只讀 Claude Code 和 Codex 的對話紀錄；OpenCode 的用量仍算在總計裡。' },
+  zstd: { label: '壓縮過的 Codex 檔案', next: '這個 Orca 內建的 Node.js 讀不了 .zst 檔，更新 Orca 就能解決。' },
+  'too-large': { label: '檔案太大', next: '超過 64 MB 的壓縮對話紀錄會跳過。' },
+  parse: { label: '讀不到的檔案', next: '哪些檔案失敗，請看上方「這台電腦」的狀態。' },
+  unmatched: { label: '沒有對話細節', next: '對話紀錄已刪除或被截短的用量：算得出總數，但拆不出細目。' },
+  unpriced: { label: '沒有價格的模型', next: '可以在 price-overrides.json 補上價格（說明見 README）。' },
 }
 
 const FINDING_INFO = {
-  'large-results': { title: 'Large tool result kept in context', what: 'Output from this target stayed in context and was paid for on later turns.' },
-  'repeat-reads': { title: 'Same file read again', what: 'This file was read again with no edit in between.' },
-  'cache-expired': { title: 'Cache expired after a break', what: 'After a pause longer than the cache lifetime, the whole context was written to the cache again.' },
+  'large-results': { title: '大型工具結果留在上下文', what: '這個目標的輸出一直留在上下文裡，之後的回合都要再付錢。' },
+  'repeat-reads': { title: '同一個檔案重複讀取', what: '這個檔案沒有修改就又被讀了一次。' },
+  'cache-expired': { title: '休息後快取過期', what: '停頓超過快取有效時間，整段上下文又重新寫進快取。' },
 }
 
 const SYNC_STATUS = {
-  agree: 'Both agree',
-  disagree: 'Sources disagree',
-  single: 'One source only',
-  flagged: 'Check this',
-  new: 'New model',
-  removed: 'No source lists it',
-  overridden: 'Set in your overrides file',
+  agree: '兩邊一致',
+  disagree: '來源不一致',
+  single: '只有一個來源',
+  flagged: '請確認',
+  new: '新模型',
+  removed: '來源都沒列',
+  overridden: '已在你的自訂價格檔設定',
 }
 const FIELD_LABELS = {
-  input: 'Input',
-  output: 'Output',
-  cacheRead: 'Cache read',
-  'cacheWrite.5m': 'Cache write (5 min)',
-  'cacheWrite.1h': 'Cache write (1 h)',
-  'cacheWrite.default': 'Cache write',
+  input: '輸入',
+  output: '輸出',
+  cacheRead: '快取讀取',
+  'cacheWrite.5m': '快取寫入（5 分鐘）',
+  'cacheWrite.1h': '快取寫入（1 小時）',
+  'cacheWrite.default': '快取寫入',
 }
 function fieldLabel(field) {
   const whole = /^tier\.(\d+)$/.exec(field)
-  if (whole) return `Rates for prompts over ${Number(whole[1]) / 1000}k`
+  if (whole) return `提示詞超過 ${Number(whole[1]) / 1000}k 的費率`
   const tier = /^tier\.(\d+)\.(.+)$/.exec(field)
   if (!tier) return FIELD_LABELS[field] || field
-  return `${FIELD_LABELS[tier[2]] || tier[2]}, prompts over ${Number(tier[1]) / 1000}k`
+  return `${FIELD_LABELS[tier[2]] || tier[2]}（提示詞超過 ${Number(tier[1]) / 1000}k）`
 }
 
 // Dollars: ≈ when estimated, + when some usage is unpriced, — when the value can't be measured.
@@ -1279,10 +1279,10 @@ function headline(view) {
   const rest = t.usageUsd - t.analysedUsd
   const buckets = view.buckets || []
   const bar = buckets.length
-    ? `<div class="stack" role="img" aria-label="Spend by bucket">${buckets
+    ? `<div class="stack" role="img" aria-label="各類花費">${buckets
         .map((b) => {
           const info = BUCKET_INFO[b.key] || { label: b.key, tip: '', color: 'var(--muted-fg)' }
-          return `<span style="flex-grow:${Math.max(b.share, 0.004)};background:${info.color}" ${tipAttr(info.label, [['Cost', usd(b.usd, { est: b.est })], ['Share', share(b.share)], ['', info.tip]])}></span>`
+          return `<span style="flex-grow:${Math.max(b.share, 0.004)};background:${info.color}" ${tipAttr(info.label, [['費用', usd(b.usd, { est: b.est })], ['占比', share(b.share)], ['', info.tip]])}></span>`
         })
         .join('')}</div>`
     : ''
@@ -1293,26 +1293,26 @@ function headline(view) {
     })
     .join('')
   const sub = rest > 0.005
-    ? `${usd(t.analysedUsd)} broken down · ${usd(rest)} not analysed (below)`
-    : 'All of it broken down'
-  return `<div class="bd-head"><div><span class="label">Spent</span><strong class="bd-total">${esc(usd(t.usageUsd, { plus: unpriced }))}</strong><p class="muted">${esc(sub)}</p></div></div>${bar}<ul class="bucket-list">${list}</ul>`
+    ? `已拆分 ${usd(t.analysedUsd)} · 未分析 ${usd(rest)}（見下方）`
+    : '全部都已拆分'
+  return `<div class="bd-head"><div><span class="label">花費</span><strong class="bd-total">${esc(usd(t.usageUsd, { plus: unpriced }))}</strong><p class="muted">${esc(sub)}</p></div></div>${bar}<ul class="bucket-list">${list}</ul>`
 }
 
 const OWN_TARGETS = {
-  startup: 'Session start',
-  replies: 'Earlier replies',
-  output: 'Output',
-  unattributed: 'Unattributed',
-  other: '(other)',
-  'rebuild:idle': 'Cache rebuilt after a break',
-  'rebuild:model': 'Cache rebuilt after a model switch',
-  'rebuild:compaction': 'Cache rebuilt after compaction',
-  'rebuild:other': 'Other cache rewrites',
+  startup: '工作階段開場',
+  replies: '先前的回覆',
+  output: '輸出',
+  unattributed: '無法歸類',
+  other: '（其他）',
+  'rebuild:idle': '休息後重建快取',
+  'rebuild:model': '換模型後重建快取',
+  'rebuild:compaction': '壓縮後重建快取',
+  'rebuild:other': '其他快取重寫',
 }
 
 function tree(view) {
   const path = view.path || []
-  const crumbs = [`<button class="crumb" data-depth="0"${path.length === 0 ? ' aria-current="page"' : ''}>All projects</button>`]
+  const crumbs = [`<button class="crumb" data-depth="0"${path.length === 0 ? ' aria-current="page"' : ''}>所有專案</button>`]
   path.forEach((key, i) => {
     const label = i === 0 ? lastSegment(key) : key
     crumbs.push(`<span class="sep" aria-hidden="true">›</span><button class="crumb" data-depth="${i + 1}"${i === path.length - 1 ? ' aria-current="page"' : ''} title="${esc(key)}">${esc(label)}</button>`)
@@ -1322,7 +1322,7 @@ function tree(view) {
   const rows = nodes
     .map((n) => {
       const width = top > 0 ? Math.max(1.5, (n.usd / top) * 100) : 0
-      const label = n.kind === 'bucket' ? OWN_TARGETS[n.key] ?? n.label : n.label || n.key
+      const label = n.kind === 'bucket' ? OWN_TARGETS[n.key] ?? n.label : targetLabel(n.label || n.key)
       const name = `<span class="nm"><span class="txt">${esc(label)}</span>${n.kind === 'folder' || n.kind === 'group' || n.kind === 'project' ? '' : `<small>${esc(kindLabel(n.kind))}</small>`}</span><span class="share-line" style="width:${width.toFixed(1)}%"></span>`
       const cells = `<span class="amt">${esc(usd(n.usd, { est: n.est }))}</span><span class="pct">${esc(share(n.share))}</span>`
       return n.children
@@ -1330,13 +1330,23 @@ function tree(view) {
         : `<li><div class="node leaf" title="${esc(n.key)}"><span class="cell-name">${name}</span>${cells}<span class="chev" aria-hidden="true"></span></div></li>`
     })
     .join('')
-  const more = view.more ? `<li class="more muted">+ ${view.more.count} more · ${esc(usd(view.more.usd))}</li>` : ''
-  const empty = nodes.length ? '' : '<li class="muted empty">Nothing analysed here in this range.</li>'
+  const more = view.more ? `<li class="more muted">+ 還有 ${view.more.count} 項 · ${esc(usd(view.more.usd))}</li>` : ''
+  const empty = nodes.length ? '' : '<li class="muted empty">這段期間這裡沒有可分析的內容。</li>'
   return { crumbs: crumbs.join(''), rows: `<ul class="nodes">${rows}${more}${empty}</ul>` }
 }
 
 function kindLabel(kind) {
-  return { file: 'file', command: 'command', agent: 'subagent', web: 'web', mcp: 'MCP', tool: 'tool', messages: 'message', injected: 'injected', summary: 'summary', bucket: '' }[kind] ?? ''
+  return { file: '檔案', command: '指令', agent: '子代理', web: '網頁', mcp: 'MCP', tool: '工具', messages: '訊息', injected: '注入', summary: '摘要', bucket: '' }[kind] ?? ''
+}
+
+// Worker target labels stay English in caches and tests; only the panel shows them in Traditional Chinese.
+const TARGET_WORDS = { '(temp files)': '（暫存檔）', '(web search)': '（網頁搜尋）', '(unknown)': '（不明）', '(unnamed)': '（未命名）', messages: '你的訊息', injected: '注入的內容', 'compaction summary': '壓縮摘要' }
+function targetLabel(label) {
+  const text = String(label)
+  if (TARGET_WORDS[text]) return TARGET_WORDS[text]
+  if (text.startsWith('agent: ')) return `子代理：${TARGET_WORDS[text.slice(7)] ?? text.slice(7)}`
+  if (text.startsWith('attachment: ')) return `附件：${text.slice(12)}`
+  return text
 }
 
 function lastSegment(path) {
@@ -1347,18 +1357,18 @@ function lastSegment(path) {
 // They overlap, so no total is shown.
 function findings(view) {
   const list = view.findings || []
-  if (!list.length) return '<p class="muted empty">No pattern above $1 in this range.</p>'
+  if (!list.length) return '<p class="muted empty">這段期間沒有超過 1 美元的模式。</p>'
   return list
     .map((f) => {
       const info = FINDING_INFO[f.kind] || { title: f.kind, what: '' }
-      const where = f.kind === 'cache-expired' ? lastSegment(f.where.project) : `${f.where.label} · ${lastSegment(f.where.project)}`
+      const where = f.kind === 'cache-expired' ? lastSegment(f.where.project) : `${targetLabel(f.where.label)} · ${lastSegment(f.where.project)}`
       const spark = (f.daily || []).length > 1 ? `<span class="spark-wrap" aria-hidden="true">${sparkline(f.daily.map((d) => d[1]), { width: 80, height: 22 })}</span>` : ''
-      const facts = [`${f.facts?.sessions ?? 0} session${f.facts?.sessions === 1 ? '' : 's'}`, f.lastSeen ? `last seen ${f.lastSeen}` : ''].filter(Boolean).join(' · ')
-      return `<article class="finding"><header><span class="tag">${esc(PROVIDER_LABELS[f.harness] ?? f.harness ?? 'Unknown')}</span><h3>${esc(info.title)}</h3></header>
+      const facts = [`${f.facts?.sessions ?? 0} 個工作階段`, f.lastSeen ? `最近一次 ${f.lastSeen}` : ''].filter(Boolean).join(' · ')
+      return `<article class="finding"><header><span class="tag">${esc(PROVIDER_LABELS[f.harness] ?? f.harness ?? '不明')}</span><h3>${esc(info.title)}</h3></header>
 <p class="where" title="${esc(f.where.key)}">${esc(where)}</p>
-<div class="fig"><div><span class="label">Cost of this pattern</span><strong>${esc(usd(f.usd, { est: f.est }))}</strong></div>${spark}</div>
-<p class="muted">${esc(info.what)} ${esc(facts)}.</p>
-<footer><button class="btn" data-explain="${esc(f.id)}">Explain…</button></footer></article>`
+<div class="fig"><div><span class="label">這個模式的費用</span><strong>${esc(usd(f.usd, { est: f.est }))}</strong></div>${spark}</div>
+<p class="muted">${esc(info.what)}${esc(facts)}。</p>
+<footer><button class="btn" data-explain="${esc(f.id)}">解釋原因…</button></footer></article>`
     })
     .join('')
 }
@@ -1370,33 +1380,33 @@ function notAnalysed(view) {
   const items = rows
     .map((r) => {
       const info = REASON_INFO[r.reason] || { label: r.reason, next: '' }
-      const extra = r.reason === 'unpriced' && models.length ? ` Models: ${models.slice(0, 6).join(', ')}${models.length > 6 ? '…' : ''}.` : ''
-      return `<li><div class="row"><span class="name">${esc(info.label)}</span><span class="amt">${esc(usd(r.usd))}</span><span class="pct muted">${r.turns.toLocaleString()} turns</span></div><p class="muted">${esc(info.next + extra)}</p></li>`
+      const extra = r.reason === 'unpriced' && models.length ? `模型：${models.slice(0, 6).join('、')}${models.length > 6 ? '…' : ''}。` : ''
+      return `<li><div class="row"><span class="name">${esc(info.label)}</span><span class="amt">${esc(usd(r.usd))}</span><span class="pct muted">${r.turns.toLocaleString()} 回合</span></div><p class="muted">${esc(info.next + extra)}</p></li>`
     })
     .join('')
-  return `<header><h2>Not analysed</h2></header><ul class="reasons">${items}</ul>`
+  return `<header><h2>未分析</h2></header><ul class="reasons">${items}</ul>`
 }
 
 function legend(view) {
   const h = view.health || {}
-  const parts = [`≈ estimated split (${share(h.splitShare)} of the analysed cost)`, '+ some models unpriced', '— can’t be measured']
-  if (h.dedupeUsd > 0.005) parts.push(`${usd(h.dedupeUsd)} of repeated history from resumed sessions left out`)
-  if (h.explainUsd > 0.005) parts.push(`${usd(h.explainUsd)} from Explain sessions, not in findings`)
+  const parts = [`≈ 估算拆分（占已分析費用 ${share(h.splitShare)}）`, '+ 部分模型沒有價格', '— 無法計算']
+  if (h.dedupeUsd > 0.005) parts.push(`已排除接續對話重複的歷史 ${usd(h.dedupeUsd)}`)
+  if (h.explainUsd > 0.005) parts.push(`「解釋原因」對話花的 ${usd(h.explainUsd)} 不列入模式`)
   return parts.join(' · ')
 }
 
 function priceLine(status) {
   if (!status) return ''
   const from = status.overlay
-    ? `Prices: synced ${String(status.overlay.appliedAt || '').slice(0, 10)}${status.overlay.sources?.length ? ` from ${status.overlay.sources.join(' + ')}` : ''}`
-    : `Prices: bundled ${status.asOf || ''}`
+    ? `價格：${String(status.overlay.appliedAt || '').slice(0, 10)} 同步${status.overlay.sources?.length ? `自 ${status.overlay.sources.join(' + ')}` : ''}`
+    : `價格：內建 ${status.asOf || ''}`
   const o = status.overrides
-  const own = o ? ` · <span title="${esc(o.file)}">+ your overrides (${o.models} model${o.models === 1 ? '' : 's'}${o.aliases ? `, ${o.aliases} alias${o.aliases === 1 ? '' : 'es'}` : ''})</span>` : ''
-  const problems = o?.problems?.length ? `<p class="warn">Overrides file: ${esc(o.problems.slice(0, 3).join('; '))}${o.problems.length > 3 ? '…' : ''}</p>` : ''
+  const own = o ? ` · <span title="${esc(o.file)}">+ 你的自訂價格（${o.models} 個模型${o.aliases ? `、${o.aliases} 個別名` : ''}）</span>` : ''
+  const problems = o?.problems?.length ? `<p class="warn">自訂價格檔：${esc(o.problems.slice(0, 3).join('; '))}${o.problems.length > 3 ? '…' : ''}</p>` : ''
   const actions = [
-    '<button class="link-btn" data-price="sync">Sync prices…</button>',
-    status.canUndo ? '<button class="link-btn" data-price="undo">Undo</button>' : '',
-    status.overlay ? '<button class="link-btn" data-price="reset">Reset to bundled</button>' : '',
+    '<button class="link-btn" data-price="sync">同步價格…</button>',
+    status.canUndo ? '<button class="link-btn" data-price="undo">復原</button>' : '',
+    status.overlay ? '<button class="link-btn" data-price="reset">重設為內建價格</button>' : '',
   ].join('')
   return `<span class="muted">${esc(from)}${own}</span>${actions}${problems}`
 }
@@ -1411,18 +1421,18 @@ function changedSyncRows(rows = []) {
 
 function syncBody(result) {
   const sources = (result.sources || [])
-    .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${s.ok ? `${s.rows} prices for your models` : esc(s.error || 'failed')}</li>`)
+    .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${s.ok ? `你用的模型有 ${s.rows} 筆價格` : esc(s.error || '失敗')}</li>`)
     .join('')
   const all = result.rows || []
   const rows = changedSyncRows(all)
   const same = all.length - rows.length
   const impact = result.impact
-    ? `<p class="impact">Last 30 days: <strong>${esc(usd(result.impact.beforeUsd))}</strong> now → <strong>${esc(usd(result.impact.afterUsd))}</strong> with the pre-ticked changes.</p>`
+    ? `<p class="impact">最近 30 天：現在 <strong>${esc(usd(result.impact.beforeUsd))}</strong> → 套用預設勾選的變更後 <strong>${esc(usd(result.impact.afterUsd))}</strong>。</p>`
     : ''
   const fmt = (v) => (v === null || v === undefined ? '—' : `$${Number(v)}`)
   // The price a ticked row applies (LiteLLM's, else models.dev's); the other source's follows when it differs.
   const proposed = (r) => {
-    if (r.status === 'removed') return 'Remove'
+    if (r.status === 'removed') return '移除'
     const first = r.litellm ?? r.modelsdev
     const other = r.litellm !== null && r.litellm !== undefined && r.modelsdev !== null && r.modelsdev !== undefined && Math.abs(r.litellm - r.modelsdev) > 1e-9
       ? `<span class="muted small">models.dev ${esc(fmt(r.modelsdev))}</span>`
@@ -1430,18 +1440,18 @@ function syncBody(result) {
     return `${esc(fmt(first))}${other}`
   }
   const table = rows.length
-    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>Price per 1M tokens</th><th>Now</th><th>New</th></tr></thead><tbody>${rows
+    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>每百萬 token 價格</th><th>目前</th><th>新的</th></tr></thead><tbody>${rows
         .map((r) => {
           const id = `sync-${esc(r.key)}`
           const disabled = r.status === 'overridden' ? ' disabled' : ''
           const field = fieldLabel(r.field)
-          return `<tr class="${esc(r.status)}"><td><input type="checkbox" id="${id}" data-key="${esc(r.key)}"${r.ticked ? ' checked' : ''}${disabled} aria-label="Apply ${esc(r.model)} ${esc(field)}"></td><td class="name"><label for="${id}">${esc(r.model)}</label><span class="sub">${esc(field)} <span class="chip-s ${esc(r.status)}">${esc(SYNC_STATUS[r.status] || r.status)}</span></span></td><td>${esc(fmt(r.current))}</td><td class="new">${proposed(r)}</td></tr>`
+          return `<tr class="${esc(r.status)}"><td><input type="checkbox" id="${id}" data-key="${esc(r.key)}"${r.ticked ? ' checked' : ''}${disabled} aria-label="套用 ${esc(r.model)} ${esc(field)}"></td><td class="name"><label for="${id}">${esc(r.model)}</label><span class="sub">${esc(field)} <span class="chip-s ${esc(r.status)}">${esc(SYNC_STATUS[r.status] || r.status)}</span></span></td><td>${esc(fmt(r.current))}</td><td class="new">${proposed(r)}</td></tr>`
         })
         .join('')}</tbody></table></div>`
-    : '<p class="muted">Your prices match the sources for every model you use.</p>'
-  const matching = same > 0 && rows.length ? `<p class="muted small">${same} more ${same === 1 ? 'price matches' : 'prices match'} what you use now and ${same === 1 ? 'is' : 'are'} not listed.</p>` : ''
+    : '<p class="muted">你用的每個模型，價格都和來源一致。</p>'
+  const matching = same > 0 && rows.length ? `<p class="muted small">另有 ${same} 筆價格和目前一致，沒有列出。</p>` : ''
   const note = rows.some((r) => r.status === 'flagged')
-    ? '<p class="muted small">“Check this” means a change of 10× or more, a zero price on a paid model, or a per-token price this plugin doesn’t know yet. These are never pre-ticked.</p>'
+    ? '<p class="muted small">「請確認」代表價格變動 10 倍以上、付費模型出現 0 元，或這個外掛還不認得的計價方式。這些項目一律不會預先勾選。</p>'
     : ''
   return `${impact}<ul class="src-list">${sources}</ul>${table}${matching}${note}`
 }
@@ -1468,13 +1478,13 @@ function pct(x) {
   return `${Math.round((Number(x) || 0) * 100)}%`
 }
 function prettyDay(day) {
-  return new Date(day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return new Date(day + 'T00:00:00').toLocaleDateString('zh-TW', { month: 'short', day: 'numeric' })
 }
 
 async function request(name, input) {
   if (host?.plugin?.request) return host.plugin.request(name, input, { timeoutMs: 120000 })
   if (globalThis.__USAGE_PREVIEW__) return globalThis.__USAGE_PREVIEW__(name, input)
-  throw new Error('Orca host is not available.')
+  throw new Error('找不到 Orca 主程式。')
 }
 
 // Breakdown splits cost, so it takes the dates but not the model or cache-token options.
@@ -1507,9 +1517,9 @@ async function load(kind = 'usage.report') {
     state.report = await request(kind, filterInput({ usage: true }))
     render()
     if (state.view === 'breakdown') setTimeout(() => loadBreakdown(), 0)
-    $('live').textContent = kind === 'usage.refresh' ? `Refreshed. ${compact(state.report.totals.total)} tokens in range.` : ''
+    $('live').textContent = kind === 'usage.refresh' ? `已重新整理。期間內共 ${compact(state.report.totals.total)} token。` : ''
   } catch (err) {
-    showStatus(`Couldn't load usage: ${err?.message || err}`, true)
+    showStatus(`無法載入用量：${err?.message || err}`, true)
   } finally {
     state.busy = false
     $('refresh').classList.remove('spin')
@@ -1541,40 +1551,40 @@ function tile(label, value, sub = '', extra = '') {
 function cacheTile(t) {
   const hit = t.cacheHitRate ?? t.cacheReuseRate
   const parts = [
-    { label: 'Cache read', value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
-    { label: 'Cache write', value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
-    { label: 'Uncached input', value: t.input || 0, color: TOKEN_COLORS.input },
+    { label: '快取讀取', value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
+    { label: '快取寫入', value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
+    { label: '未快取輸入', value: t.input || 0, color: TOKEN_COLORS.input },
   ]
   const tip = esc(JSON.stringify({
-    title: 'Cache',
+    title: '快取',
     rows: [
-      ['', 'As recorded, whether or not totals include cache tokens'],
-      ['Hit rate', pct1(hit)],
-      ['', 'read ÷ (read + write + uncached)'],
-      ['Reuse', pct1(t.cacheReuseRate)],
-      ['', 'read ÷ (read + uncached)'],
+      ['', '依紀錄原值，不受「總計含不含快取 token」影響'],
+      ['命中率', pct1(hit)],
+      ['', '讀取 ÷（讀取＋寫入＋未快取）'],
+      ['重複利用率', pct1(t.cacheReuseRate)],
+      ['', '讀取 ÷（讀取＋未快取）'],
       ...parts.map((p) => [p.label, p.value]),
     ],
   }))
-  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="Cache hit rate ${pct1(hit)}, reuse ${pct1(t.cacheReuseRate)}">
-    <span class="label">Cache hit rate</span>
+  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="快取命中率 ${pct1(hit)}，重複利用率 ${pct1(t.cacheReuseRate)}">
+    <span class="label">快取命中率</span>
     <span class="value">${pct1(hit)}</span>
     <div class="meter">${segmentBar(parts, { width: 200, height: 6, id: 'cache-meter' })}</div>
-    <span class="sub">${pct1(t.cacheReuseRate)} reuse · ${compact(t.cacheWrite)} written</span>
+    <span class="sub">重複利用 ${pct1(t.cacheReuseRate)} · 已寫入 ${compact(t.cacheWrite)}</span>
   </div>`
 }
 
 // Non-default filters, shown as removable chips beside the Filters button and counted on it.
 function activeFilters() {
   const out = []
-  if (state.scope !== 'all') out.push({ key: 'scope', label: 'Worktrees only' })
+  if (state.scope !== 'all') out.push({ key: 'scope', label: '僅限工作樹' })
   if (state.provider !== 'all') out.push({ key: 'provider', label: PROVIDER_LABELS[state.provider] || state.provider })
   if (state.host !== 'all') out.push({ key: 'host', label: hostLabel(state.host) })
   if (state.range === 'custom') out.push({ key: 'range', label: state.startDate === state.endDate ? state.startDate : `${state.startDate} – ${state.endDate}` })
   // Breakdown splits cost by what it went on, so the model and cache-token options don't apply there.
   if (state.view !== 'breakdown') {
-    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? `Models: ${state.models.join(', ')}` : 'No models selected' })
-    if (!state.cache) out.push({ key: 'cache', label: 'No cache tokens' })
+    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? `模型：${state.models.join('、')}` : '未選任何模型' })
+    if (!state.cache) out.push({ key: 'cache', label: '不含快取 token' })
   }
   return out
 }
@@ -1582,10 +1592,10 @@ function activeFilters() {
 function renderChips() {
   const list = activeFilters()
   const x = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="Remove filter: ${esc(f.label)}">${esc(f.label)}${x}</button>`).join('')
+  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="移除篩選：${esc(f.label)}">${esc(f.label)}${x}</button>`).join('')
   $('filters-count').hidden = !list.length
   $('filters-count').textContent = String(list.length)
-  $('filters-btn').setAttribute('aria-label', list.length ? `Filters, ${list.length} active` : 'Filters')
+  $('filters-btn').setAttribute('aria-label', list.length ? `篩選，已套用 ${list.length} 項` : '篩選')
 }
 
 // Clears one filter (or all). Every filter is part of the worker query, the cache-token option included.
@@ -1640,16 +1650,16 @@ function setMenu(open) {
 }
 
 function hostLabel(h) {
-  return h === 'local' ? 'This machine' : String(h).replace(/^ssh:/, '')
+  return h === 'local' ? '這台電腦' : String(h).replace(/^ssh:/, '')
 }
 
 function ago(iso) {
-  if (!iso) return 'never'
+  if (!iso) return '從未'
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.round(s / 60)} min ago`
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`
-  return `${Math.round(s / 86400)} d ago`
+  if (s < 60) return '剛剛'
+  if (s < 3600) return `${Math.round(s / 60)} 分鐘前`
+  if (s < 86400) return `${Math.round(s / 3600)} 小時前`
+  return `${Math.round(s / 86400)} 天前`
 }
 
 const SOURCE_ICONS = {
@@ -1657,15 +1667,16 @@ const SOURCE_ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   ssh: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
 }
-const STATE_WORDS = { empty: 'No transcripts', off: 'Turned off', ok: 'Up to date', warning: 'Warning', error: 'Error', loading: 'Loading…' }
+const STATE_WORDS = { empty: '沒有對話紀錄', off: '已停用', ok: '已是最新', warning: '警告', error: '錯誤', loading: '載入中…' }
+const SOURCE_WORDS = { orca: 'Orca 帳號', default: '預設位置', environment: '環境變數', extra: '自訂資料夾' }
 
 // Labels name the transcript root; they never claim which subscription or account a history belongs to.
 function sourceLabel(source) {
   if (source.kind !== 'folder') return source.label
-  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || 'Transcripts'
+  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || '對話紀錄'
   const parts = String(source.path || source.label || '').split(/[\\/]+/).filter(Boolean)
-  const name = parts.at(-1) || 'root'
-  const type = { orca: 'Orca root', default: 'Default', environment: 'Env root', extra: 'Folder' }[source.source] || 'Folder'
+  const name = parts.at(-1) || '根目錄'
+  const type = { orca: 'Orca 帳號', default: '預設', environment: '環境變數', extra: '資料夾' }[source.source] || '資料夾'
   let id = name
   if (source.source === 'orca') id = (name === 'home' ? parts.at(-2) || name : name).slice(0, 8)
   else if (name === 'home' || name === 'claude' || name === 'codex') id = parts.slice(-2).join('/')
@@ -1685,30 +1696,30 @@ function renderSources(r) {
   if (!list.length) return
   const pill = (s) => {
     const state = STATE_WORDS[s.state] ? s.state : 'ok'
-    const empty = s.provider === 'opencode' ? 'no database' : 'no transcripts'
-    const meta = state === 'off' ? 'turned off' : state === 'empty' ? empty : state === 'loading' ? 'connecting…' : state === 'error' ? 'failed' : state === 'warning' ? (s.message || 'check settings').toLowerCase().replace(/\.$/, '') : `${compact(s.records || 0)} turns · ${ago(s.lastScanAt)}`
-    const detail = [s.path || '', s.source ? `Source: ${s.source}` : '', state === 'empty' ? empty.replace(/^no /, 'No ') : STATE_WORDS[state], s.message, s.files !== undefined ? `${s.files} files` : '', s.ms ? `scanned in ${s.ms} ms` : '', s.latestRecordAt ? `Latest recorded usage: ${new Date(s.latestRecordAt).toLocaleString()}` : ''].filter(Boolean).join(' · ')
+    const empty = s.provider === 'opencode' ? '沒有資料庫' : '沒有對話紀錄'
+    const meta = state === 'off' ? '已停用' : state === 'empty' ? empty : state === 'loading' ? '連線中…' : state === 'error' ? '失敗' : state === 'warning' ? (s.message || '請檢查設定').replace(/[.。]$/, '') : `${compact(s.records || 0)} 回合 · ${ago(s.lastScanAt)}`
+    const detail = [s.path || '', s.source ? `來源：${SOURCE_WORDS[s.source] || s.source}` : '', state === 'empty' ? empty : STATE_WORDS[state], s.message, s.files !== undefined ? `${s.files} 個檔案` : '', s.ms ? `掃描耗時 ${s.ms} 毫秒` : '', s.latestRecordAt ? `最近一筆用量：${new Date(s.latestRecordAt).toLocaleString('zh-TW')}` : ''].filter(Boolean).join(' · ')
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOURCE_ICONS[s.kind] || SOURCE_ICONS.local}</svg>`
     const label = sourceLabel(s)
     const inner = `${icon}<span class="state" aria-hidden="true"></span><span class="name">${esc(label)}</span><span class="meta">${esc(meta)}</span>`
     if (s.kind === 'folder' && s.path) {
       const on = state !== 'off'
-      const action = on ? 'Click to leave this folder out' : 'Click to count this folder again'
-      return `<button type="button" class="src ${state}" data-source-path="${esc(s.path)}" aria-pressed="${on}" title="${esc(`${detail} · ${action}`)}" aria-label="${esc(`${label}: ${detail}. ${action}`)}">${inner}</button>`
+      const action = on ? '點一下即不計入這個資料夾' : '點一下即重新計入這個資料夾'
+      return `<button type="button" class="src ${state}" data-source-path="${esc(s.path)}" aria-pressed="${on}" title="${esc(`${detail} · ${action}`)}" aria-label="${esc(`${label}：${detail}。${action}`)}">${inner}</button>`
     }
-    return `<span class="src ${state}" title="${esc(detail)}" aria-label="${esc(`${label}: ${detail}`)}">${inner}</span>`
+    return `<span class="src ${state}" title="${esc(detail)}" aria-label="${esc(`${label}：${detail}`)}">${inner}</span>`
   }
   const healthy = folders.filter((s) => ['ok', 'empty', 'off'].includes(s.state))
   const prominent = list.filter((s) => !healthy.includes(s))
   const warnings = folders.length - healthy.length
   const off = folders.filter((s) => s.state === 'off').length
-  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>${folders.length} local ${folders.length === 1 ? 'source' : 'sources'}${off ? ` · ${off} off` : ''}${warnings ? ` · ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}` : ''}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
-  const hint = multi ? '' : '<span class="hint">Click a folder to leave it out. Add folders or SSH hosts in Settings → Plugins → Usage Insights.</span>'
+  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>本機來源 ${folders.length} 個${off ? ` · ${off} 個已停用` : ''}${warnings ? ` · ${warnings} 個警告` : ''}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
+  const hint = multi ? '' : '<span class="hint">點資料夾可不計入用量。要加資料夾或 SSH 主機，請到「設定 → 外掛 → Usage Insights」。</span>'
   el.innerHTML = prominent.map(pill).join('') + roots + hint
   const problems = list.filter((s) => s.state === 'error' || s.state === 'warning')
   const notes = []
-  if (r.scopeError) notes.push(`${r.scopeError.replace(/\.?$/, '.')} Showing all usage instead.`)
-  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || STATE_WORDS[s.state]}`)
+  if (r.scopeError) notes.push(`${r.scopeError.replace(/[.。]?$/, '。')}改為顯示全部用量。`)
+  for (const s of problems) notes.push(`${sourceLabel(s)}：${s.message || STATE_WORDS[s.state]}`)
   $('notice').hidden = !notes.length
   $('notice').textContent = notes.join('  ·  ')
 }
@@ -1720,7 +1731,7 @@ function renderModels(r) {
   const shown = choices.filter((model) => model.toLowerCase().includes(query))
   const focusedModel = document.activeElement?.dataset?.model
   $('models-all').setAttribute('aria-pressed', String(state.models === null))
-  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : '<p class="muted model-empty">No matching models.</p>'
+  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : '<p class="muted model-empty">沒有符合的模型。</p>'
   if (focusedModel) [...$('models').querySelectorAll('input')].find((el) => el.dataset.model === focusedModel)?.focus()
 }
 
@@ -1730,7 +1741,7 @@ function applyDates() {
   try {
     normalizeQuery({ range: 'custom', startDate, endDate })
   } catch (err) {
-    $('date-error').textContent = `Pick a start date on or after ${MIN_USAGE_DATE} and an end date no later than today, with the start on or before the end (${err.message}).`
+    $('date-error').textContent = `開始日期請選 ${MIN_USAGE_DATE} 以後，結束日期不能晚於今天，而且開始日不能晚於結束日（${err.message}）。`
     $('date-error').hidden = false
     $('start-date').setAttribute('aria-invalid', 'true')
     $('end-date').setAttribute('aria-invalid', 'true')
@@ -1747,7 +1758,7 @@ function applyDates() {
 }
 
 function timeZoneName() {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time' } catch { return 'local time' }
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '本地時間' } catch { return '本地時間' }
 }
 
 // The worker keeps the turned-off list in its settings; the report is then reloaded without the folder.
@@ -1758,11 +1769,11 @@ async function toggleSource(button) {
   button.disabled = true
   try {
     await request('sources.toggle', { path, enabled })
-    $('live').textContent = enabled ? 'Folder counted again.' : 'Folder left out.'
+    $('live').textContent = enabled ? '已重新計入這個資料夾。' : '已不計入這個資料夾。'
     await load()
     if (state.view === 'breakdown') loadBreakdown()
   } catch (err) {
-    showStatus(`Couldn't change the folder: ${err?.message || err}`, true)
+    showStatus(`無法變更資料夾：${err?.message || err}`, true)
     button.disabled = false
   }
 }
@@ -1786,14 +1797,14 @@ function render() {
   const bh = hero.clientHeight || 112
   // One art pixel ≈ 3.3 screen px, so the scene fills any panel width without cropping.
   $('banner').innerHTML = pixelBanner(r, { h: 34, w: Math.max(80, Math.min(400, Math.round((34 * bw) / bh))) })
-  $('updated').textContent = `Updated ${new Date(r.generatedAt).toLocaleString()}`
+  $('updated').textContent = `更新於 ${new Date(r.generatedAt).toLocaleString('zh-TW')}`
   $('hero-total').textContent = compact(shownTotal)
-  $('hero-total').title = `${shownTotal.toLocaleString('en-US')} tokens`
+  $('hero-total').title = `${shownTotal.toLocaleString('en-US')} token`
   const zone = timeZoneName()
-  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : 'All history'
-  $('selection-summary').textContent = `${span} · ${zone} · ${includeCache ? 'Includes cache tokens' : 'Excludes cache tokens'} · all accounts combined`
-  $('date-hint').textContent = `Inclusive local dates (${zone}). Use the same date for one day.`
-  $('hero-sub').textContent = `tokens · ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''} est.`
+  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : '全部歷史'
+  $('selection-summary').textContent = `${span} · ${zone} · ${includeCache ? '含快取 token' : '不含快取 token'} · 所有帳號合併計算`
+  $('date-hint').textContent = `以本地日期計算，含開始與結束當天（${zone}）。只看一天就選同一天。`
+  $('hero-sub').textContent = `token · 預估 ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''}`
 
   // Controls reflect state.
   for (const b of $('ranges').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.range === state.range))
@@ -1807,10 +1818,10 @@ function render() {
   const opt = (attr, value, label, checked) => `<button role="radio" data-${attr}="${esc(value)}" aria-checked="${checked}"><span class="dot" aria-hidden="true"></span><span><b>${esc(label)}</b></span></button>`
   const showHosts = hosts.length > 1 || state.host !== 'all'
   $('sec-hosts').hidden = !showHosts
-  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? 'All machines' : hostLabel(h), h === state.host)).join('') : ''
+  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? '所有電腦' : hostLabel(h), h === state.host)).join('') : ''
   const showProviders = providers.length > 1 || state.provider !== 'all'
   $('sec-providers').hidden = !showProviders
-  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? 'All providers' : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
+  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? '所有工具' : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
   for (const b of $('scope').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.scope === state.scope))
   $('cache').checked = state.cache
   renderModels(r)
@@ -1820,28 +1831,28 @@ function render() {
   const empty = t.turns === 0
   $('status').hidden = !empty || state.view === 'breakdown'
   if (empty) {
-    $('status').textContent = 'No recorded usage matches these dates and filters. Try another range, choose All models, or reset the filters.'
+    $('status').textContent = '這段日期和篩選條件下沒有用量紀錄。可以換個期間、選「所有模型」，或重設篩選。'
     $('status').classList.remove('error')
   }
   $('content').hidden = state.view === 'breakdown'
 
   const daySpark = sparkline(r.daily.map((d) => keys.reduce((s, k) => s + (d[k] || 0), 0)))
   $('tiles').innerHTML = [
-    tile('Tokens', compact(shownTotal), `${compact(t.input)} in · ${compact(t.output)} out`, `<div class="spark-wrap">${daySpark}</div>`),
-    tile('Est. cost', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? 'some models unpriced' : 'at API list prices'),
-    tile('Today', compact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
+    tile('Token', compact(shownTotal), `輸入 ${compact(t.input)} · 輸出 ${compact(t.output)}`, `<div class="spark-wrap">${daySpark}</div>`),
+    tile('預估費用', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? '部分模型沒有價格' : '以 API 定價計算'),
+    tile('今天', compact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
     cacheTile(t),
-    tile('Sessions / turns', `${t.sessions.toLocaleString()} / ${t.turns.toLocaleString()}`),
-    tile('Streak', `${r.streak.current} day${r.streak.current === 1 ? '' : 's'}`, `longest ${r.streak.longest}`),
+    tile('工作階段／回合', `${t.sessions.toLocaleString()} / ${t.turns.toLocaleString()}`),
+    tile('連續使用', `${r.streak.current} 天`, `最長 ${r.streak.longest} 天`),
   ].join('')
 
   const isCost = state.metric === 'cost'
   if (isCost) {
-    $('daily-sub').textContent = 'Estimated cost by day, at API list prices.'
-    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: 'Cost' }, fmt: money, width: widthOf('daily'), height: 190 })
-    $('daily-legend').innerHTML = legendItem('var(--s1)', 'Cost', money(t.costUsd))
+    $('daily-sub').textContent = '每日預估費用，以 API 定價計算。'
+    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: '費用' }, fmt: money, width: widthOf('daily'), height: 190 })
+    $('daily-legend').innerHTML = legendItem('var(--s1)', '費用', money(t.costUsd))
   } else {
-    $('daily-sub').textContent = includeCache ? 'Input, output, cache read and cache write by day.' : 'Input and output by day (cache tokens left out of every total).'
+    $('daily-sub').textContent = includeCache ? '每日輸入、輸出、快取讀取與快取寫入。' : '每日輸入與輸出（所有總計都不含快取 token）。'
     $('daily').innerHTML = stackedBars(r.daily, { keys, width: widthOf('daily'), height: 190 })
     $('daily-legend').innerHTML = keys.map((k) => legendItem(TOKEN_COLORS[k], TOKEN_LABELS[k], compact(t[k]))).join('')
   }
@@ -1851,7 +1862,7 @@ function render() {
   syncRadioTabs()
   positionMenu()
 
-  $('peak').textContent = r.peakDay ? `Best: ${prettyDay(r.peakDay.day)} · ${compact(r.peakDay.total)}` : ''
+  $('peak').textContent = r.peakDay ? `最高：${prettyDay(r.peakDay.day)} · ${compact(r.peakDay.total)}` : ''
   $('calendar').innerHTML = calendarHeatmap(r.calendar)
   $('punch').innerHTML = punchCard(r.punchCard)
 
@@ -1868,30 +1879,30 @@ function renderOverview(r, keys, widthOf) {
   const isCost = state.metric === 'cost'
   const fmt = isCost ? money : compact
   $('ov-total').textContent = isCost ? money(t.costUsd) + (t.hasUnpriced ? '+' : '') : compact(keys.reduce((a, k) => a + (t[k] || 0), 0))
-  $('ov-sessions').textContent = `${t.sessions.toLocaleString()} sessions · ${t.turns.toLocaleString()} turns`
+  $('ov-sessions').textContent = `${t.sessions.toLocaleString()} 個工作階段 · ${t.turns.toLocaleString()} 回合`
   $('ov-providers').innerHTML = (r.byProvider || []).map((p, i) => {
-    const sessions = p.sessions !== undefined ? `<small>${p.sessions.toLocaleString()} sessions</small>` : ''
-    const amount = isCost ? (p.costUsd == null ? 'unpriced' : money(p.costUsd)) : compact(p.total)
-    const other = isCost ? `${compact(p.total)} tokens` : p.costUsd == null ? 'cost unpriced' : money(p.costUsd)
-    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">${pct(p.share)} of tokens · ${esc(other)}</span></li>`
+    const sessions = p.sessions !== undefined ? `<small>${p.sessions.toLocaleString()} 個工作階段</small>` : ''
+    const amount = isCost ? (p.costUsd == null ? '無價格' : money(p.costUsd)) : compact(p.total)
+    const other = isCost ? `${compact(p.total)} token` : p.costUsd == null ? '費用無價格' : money(p.costUsd)
+    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">占 token ${pct(p.share)} · ${esc(other)}</span></li>`
   }).join('')
   const byHost = r.byHost || []
   $('ov-hosts').hidden = byHost.length < 2
   $('ov-hosts').innerHTML = byHost.length < 2 ? '' : byHost.map((h) => {
-    const amount = isCost ? (h.costUsd == null ? 'unpriced' : money(h.costUsd)) : compact(h.total)
-    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${(h.sessions ?? 0).toLocaleString()} sessions</small></span><span class="amt">${esc(amount)}</span><span class="meta">${pct(h.share)} of tokens</span></li>`
+    const amount = isCost ? (h.costUsd == null ? '無價格' : money(h.costUsd)) : compact(h.total)
+    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${(h.sessions ?? 0).toLocaleString()} 個工作階段</small></span><span class="amt">${esc(amount)}</span><span class="meta">占 token ${pct(h.share)}</span></li>`
   }).join('')
-  $('trend-title').textContent = isCost ? 'Daily cost by provider' : 'Daily tokens by provider'
+  $('trend-title').textContent = isCost ? '各工具每日費用' : '各工具每日 token'
   const all = r.seriesByProvider || [{ provider: r.byProvider?.[0]?.provider || 'claude', daily: r.daily }]
   const live = all.filter((s) => s.daily.some((d) => d.total > 0))
   const series = live.length ? live : all
   $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + compact(v) : compact, width: widthOf('trend'), height: 210 })
   const cells = [
-    ['Processed tokens', compact(t.total)],
-    ...(keys.includes('cacheRead') ? [['Cache read', compact(t.cacheRead)], ['Cache write', compact(t.cacheWrite)]] : []),
-    ['Uncached input', compact(t.input)],
-    ['Output', compact(t.output)],
-    ['Cache savings', t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
+    ['處理的 token', compact(t.total)],
+    ...(keys.includes('cacheRead') ? [['快取讀取', compact(t.cacheRead)], ['快取寫入', compact(t.cacheWrite)]] : []),
+    ['未快取輸入', compact(t.input)],
+    ['輸出', compact(t.output)],
+    ['快取省下', t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
   ]
   $('totals').innerHTML = cells.map(([k, v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')
   const segs = keys.map((k) => ({ label: TOKEN_LABELS[k], value: t[k] || 0, color: TOKEN_COLORS[k] }))
@@ -1922,16 +1933,16 @@ function renderBreakdown(r) {
   }
   $('rank-sort').value = state.sort
   $('rank-note').textContent = detailed
-    ? `Exact token counts as recorded. Total ${includeCache ? 'includes' : 'excludes'} cache tokens.`
-    : `Totals ${includeCache ? 'include' : 'exclude'} cache tokens. Hover a token count for its exact value.`
+    ? `依紀錄的精確 token 數。總計${includeCache ? '含' : '不含'}快取 token。`
+    : `總計${includeCache ? '含' : '不含'}快取 token。滑鼠移到 token 數上可看精確數字。`
   $('breakdown').classList.toggle('detail', detailed)
   if (detailed) {
     const rows = sortRows((r.byDayModel || []).map((row) => ({ ...row, tokens: row.total })))
-    const columns = ['Date', 'Provider', 'Model', 'Input', 'Output', 'Cache read', 'Cache write', 'Total', 'Cost']
+    const columns = ['日期', '工具', '模型', '輸入', '輸出', '快取讀取', '快取寫入', '總計', '費用']
     const head = `<thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>`
     const body = rows.length
       ? rows.map((row) => `<tr><td>${esc(row.day)}</td><td>${esc(PROVIDER_LABELS[row.provider] || row.provider)}</td><td>${esc(row.model)}</td>${['input', 'output', 'cacheRead', 'cacheWrite', 'total'].map((key) => `<td>${esc(exact(row[key]))}</td>`).join('')}<td${row.costUsd == null ? ' class="muted"' : ''}>${row.costUsd == null ? '—' : money(row.costUsd)}</td></tr>`).join('')
-      : `<tr><td colspan="${columns.length}" class="muted">No recorded usage matches these dates and filters.</td></tr>`
+      : `<tr><td colspan="${columns.length}" class="muted">這段日期和篩選條件下沒有用量紀錄。</td></tr>`
     $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
     return
   }
@@ -1947,15 +1958,15 @@ function renderBreakdown(r) {
   sortRows(rows)
   const key = (x) => (isCost ? x.cost ?? 0 : x.tokens)
   const top = Math.max(0, ...rows.map(key))
-  const head = `<thead><tr><th scope="col">#</th><th scope="col">${byModel ? 'Model' : 'Day'}</th><th scope="col">Cost</th><th scope="col">Share</th><th scope="col">Tokens</th></tr></thead>`
+  const head = `<thead><tr><th scope="col">#</th><th scope="col">${byModel ? '模型' : '日期'}</th><th scope="col">費用</th><th scope="col">占比</th><th scope="col">Token</th></tr></thead>`
   const body = rows.length
     ? rows.map((x, i) => {
         const color = byModel ? colorOf(x.provider) : 'var(--s1)'
         const width = top > 0 ? Math.max(2, (key(x) / top) * 100) : 0
         const dot = byModel && x.provider ? `<span class="sw" style="background:${color}"></span>` : ''
-        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${x.share < 0.001 && x.share > 0 ? '&lt;0.1%' : (x.share * 100).toFixed(1) + '%'}</td><td title="${esc(exact(x.tokens))} tokens">${esc(compact(x.tokens))}</td></tr>`
+        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${x.share < 0.001 && x.share > 0 ? '&lt;0.1%' : (x.share * 100).toFixed(1) + '%'}</td><td title="${esc(exact(x.tokens))} token">${esc(compact(x.tokens))}</td></tr>`
       }).join('')
-    : `<tr><td colspan="5" class="muted" style="text-align:center">No recorded usage matches these dates and filters.</td></tr>`
+    : `<tr><td colspan="5" class="muted" style="text-align:center">這段日期和篩選條件下沒有用量紀錄。</td></tr>`
   $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
 }
 
@@ -1980,7 +1991,7 @@ function renderNote() {
   try { seen = globalThis.localStorage?.getItem(NOTE_KEY) === '1' } catch {}
   const el = $('note')
   if (seen || !el.hidden) return
-  el.innerHTML = 'Prices now come from a per-model catalog with tiers and 1-hour cache writes, so some costs differ from earlier versions. <button class="link-btn" id="note-ok">Got it</button>'
+  el.innerHTML = '價格現在改用逐一模型的價目表（含分級價格與 1 小時快取寫入），部分費用會和舊版不同。<button class="link-btn" id="note-ok">知道了</button>'
   el.hidden = false
 }
 
@@ -1989,7 +2000,7 @@ async function loadBreakdown() {
   state.bdBusy = true
   $('bd-stale').hidden = true
   if (!state.bd) {
-    $('bd-status').textContent = 'Splitting your usage by file, command and tool… The first run reads the transcripts in this range and takes a few seconds.'
+    $('bd-status').textContent = '正在依檔案、指令和工具拆分用量… 第一次會讀取這段期間的對話紀錄，需要幾秒鐘。'
     $('bd-status').classList.remove('error')
     $('bd-status').hidden = false
   }
@@ -1997,7 +2008,7 @@ async function loadBreakdown() {
     const view = await request('usage.breakdown', { ...filterInput(), ...(state.bdPath.length ? { path: state.bdPath } : {}) })
     if (view?.loading) {
       const { done = 0, total = 0 } = view.loading
-      $('bd-status').textContent = `Reading transcripts… ${done.toLocaleString()} of ${total.toLocaleString()} files. This view updates when it's done.`
+      $('bd-status').textContent = `正在讀取對話紀錄… 已讀 ${done.toLocaleString()}／${total.toLocaleString()} 個檔案，讀完會自動更新。`
       $('bd-status').classList.remove('error')
       $('bd-status').hidden = false
       state.bdLoading = true
@@ -2008,7 +2019,7 @@ async function loadBreakdown() {
     state.bdPath = view.path || []
     renderBreakdownView()
   } catch (err) {
-    $('bd-status').textContent = `Couldn't build the breakdown: ${err?.message || err}`
+    $('bd-status').textContent = `無法建立細目：${err?.message || err}`
     $('bd-status').classList.add('error')
     $('bd-status').hidden = false
   } finally {
@@ -2096,16 +2107,16 @@ async function priceAction(action) {
   if (action === 'sync') return openSync()
   try {
     await request(action === 'undo' ? 'prices.undo' : 'prices.reset')
-    $('live').textContent = action === 'undo' ? 'Previous prices restored.' : 'Bundled prices restored.'
+    $('live').textContent = action === 'undo' ? '已還原先前的價格。' : '已還原內建價格。'
   } catch (err) {
-    showStatus(`Couldn't change prices: ${err?.message || err}`, true)
+    showStatus(`無法變更價格：${err?.message || err}`, true)
   }
   await loadPrices()
 }
 
 async function openSync() {
   const dlg = $('sync-dlg')
-  $('sync-body').innerHTML = '<p class="muted">Fetching LiteLLM and models.dev…</p>'
+  $('sync-body').innerHTML = '<p class="muted">正在從 LiteLLM 和 models.dev 取得價格…</p>'
   $('sync-apply').disabled = true
   state.sync = null
   if (!dlg.open) dlg.showModal?.()
@@ -2114,7 +2125,7 @@ async function openSync() {
     $('sync-body').innerHTML = syncBody(state.sync)
     $('sync-apply').disabled = !changedSyncRows(state.sync.rows).some((r) => r.status !== 'overridden')
   } catch (err) {
-    $('sync-body').innerHTML = `<p class="status error">Couldn't fetch prices: ${esc(err?.message || err)}</p>`
+    $('sync-body').innerHTML = `<p class="status error">無法取得價格：${esc(err?.message || err)}</p>`
   }
 }
 
@@ -2125,26 +2136,26 @@ async function applySync() {
   try {
     await request('prices.apply', { diffId: state.sync.diffId, keys })
     $('sync-dlg').close?.()
-    $('live').textContent = `${keys.length} price${keys.length === 1 ? '' : 's'} applied.`
+    $('live').textContent = `已套用 ${keys.length} 筆價格。`
     await loadPrices()
   } catch (err) {
     const stale = err?.code === 'stale_diff' || /stale_diff|out of date/.test(String(err?.message))
-    $('sync-body').insertAdjacentHTML('afterbegin', `<p class="status error">${esc(stale ? 'Prices changed since this sync. Sync again.' : `Couldn't apply: ${err?.message || err}`)}</p>`)
+    $('sync-body').insertAdjacentHTML('afterbegin', `<p class="status error">${esc(stale ? '同步之後價格又變了，請再同步一次。' : `無法套用：${err?.message || err}`)}</p>`)
     $('sync-apply').disabled = false
   }
 }
 
 async function openExplain(findingId) {
   const dlg = $('explain-dlg')
-  $('explain-text').value = 'Building the prompt…'
+  $('explain-text').value = '正在產生提示詞…'
   $('explain-size').textContent = ''
   if (!dlg.open) dlg.showModal?.()
   try {
     const res = await request('usage.explain', { ...filterInput(), findingId })
     $('explain-text').value = res.prompt
-    $('explain-size').textContent = `≈ ${compact(res.estTokens)} tokens for your agent to read it`
+    $('explain-size').textContent = `代理讀完約需 ${compact(res.estTokens)} token`
   } catch (err) {
-    $('explain-text').value = `Couldn't build the prompt: ${err?.message || err}`
+    $('explain-text').value = `無法產生提示詞：${err?.message || err}`
   }
 }
 
@@ -2160,8 +2171,8 @@ async function copyExplain() {
   } catch {
     try { ok = document.execCommand('copy') } catch {}
   }
-  $('explain-copy').textContent = ok ? 'Copied' : 'Press Ctrl+C to copy'
-  setTimeout(() => { $('explain-copy').textContent = 'Copy prompt' }, 2000)
+  $('explain-copy').textContent = ok ? '已複製' : '請按 Ctrl+C 複製'
+  setTimeout(() => { $('explain-copy').textContent = '複製提示詞' }, 2000)
 }
 
 function bindBreakdown() {
@@ -2226,7 +2237,7 @@ function bindTooltip() {
     let data
     try { data = JSON.parse(el.getAttribute('data-tip')) } catch { return }
     const fmt = (v) => (typeof v === 'number' ? `${compact(v)}${v >= 1000 ? ` (${v.toLocaleString()})` : ''}` : v)
-    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>Total</span><span>${esc(fmt(data.total))}</span></div>` : '')
+    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>總計</span><span>${esc(fmt(data.total))}</span></div>` : '')
     tip.hidden = false
     const pad = 12
     const edge = 4

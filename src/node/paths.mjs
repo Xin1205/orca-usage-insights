@@ -53,7 +53,7 @@ export async function rootSpecs({
       entries = await readdir(dir, { withFileTypes: true });
     } catch (error) {
       if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') {
-        specs.push({ path: dir, kind, source: 'orca', message: `Cannot discover accounts (${error?.code ?? 'error'})` });
+        specs.push({ path: dir, kind, source: 'orca', message: `無法找出帳號（${error?.code ?? 'error'}）` });
       }
       continue;
     }

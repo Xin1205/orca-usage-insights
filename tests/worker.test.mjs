@@ -180,10 +180,10 @@ test('manifest is the trusted worker with exactly the declared keys', () => {
   assert.equal(manifest.pluginApi, 1)
   assert.deepEqual(manifest.engines, { orca: '>=1.4.248' })
   assert.deepEqual(Object.keys(manifest.contributes).sort(), ['commands', 'events', 'panels', 'settings', 'statusBarItems'])
-  assert.deepEqual(manifest.contributes.statusBarItems, [{ id: 'today', text: '—', icon: 'bar-chart-3', tooltip: 'Usage Insights', command: 'toggleSidebar' }])
-  assert.deepEqual(manifest.contributes.commands, [{ id: 'toggleSidebar', title: 'Usage Insights: Show or hide the right sidebar', action: 'sidebar.right.toggle' }])
+  assert.deepEqual(manifest.contributes.statusBarItems, [{ id: 'today', text: '—', icon: 'bar-chart-3', tooltip: '用量分析', command: 'toggleSidebar' }])
+  assert.deepEqual(manifest.contributes.commands, [{ id: 'toggleSidebar', title: '用量分析：顯示或隱藏右側邊欄', action: 'sidebar.right.toggle' }])
   assert.deepEqual(manifest.contributes.events, [{ on: 'agent.status.changed' }])
-  assert.deepEqual(manifest.contributes.panels, [{ id: 'insights', title: 'Usage Insights', icon: 'bar-chart-3', entry: 'panel/index.html' }])
+  assert.deepEqual(manifest.contributes.panels, [{ id: 'insights', title: '用量分析', icon: 'bar-chart-3', entry: 'panel/index.html' }])
   assert.deepEqual(manifest.capabilities, [{ kind: 'workspace:read' }, { kind: 'settings:own' }, { kind: 'agent:read' }])
   assert.ok(existsSync(path.join(root, manifest.main)), 'main exists')
   assert.ok(existsSync(path.join(root, manifest.contributes.panels[0].entry)), 'panel entry exists')
@@ -199,17 +199,17 @@ test('manifest declares the source settings as multiline strings', () => {
     assert.equal(setting.default, '')
     assert.ok(setting.description.length > 0 && setting.placeholder.length > 0)
   }
-  assert.equal(manifest.contributes.settings[0].title, 'Extra Claude Code folders')
-  assert.equal(manifest.contributes.settings[1].title, 'Extra Codex folders')
-  assert.equal(manifest.contributes.settings[2].title, 'SSH hosts')
-  assert.match(manifest.contributes.settings[2].description, /Linux or macOS/)
-  assert.equal(manifest.contributes.settings[3].title, 'Turned-off transcript folders')
+  assert.equal(manifest.contributes.settings[0].title, '額外的 Claude Code 資料夾')
+  assert.equal(manifest.contributes.settings[1].title, '額外的 Codex 資料夾')
+  assert.equal(manifest.contributes.settings[2].title, 'SSH 主機')
+  assert.match(manifest.contributes.settings[2].description, /Linux 或 macOS/)
+  assert.equal(manifest.contributes.settings[3].title, '不計入的對話紀錄資料夾')
 })
 
 test('manifest declares the Default range setting as a picker of the panel ranges', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'orca-plugin.json'), 'utf8'))
   const setting = manifest.contributes.settings.find((s) => s.key === 'defaultRange')
-  assert.equal(setting.title, 'Default range')
+  assert.equal(setting.title, '預設期間')
   assert.equal(setting.type, 'string')
   assert.equal(setting.default, '7d')
   assert.deepEqual(setting.enum, ['1d', '7d', '30d', '90d', 'all'])
@@ -360,8 +360,8 @@ test('status bar shows today tokens and estimated cost on start', async () => {
   await worker.ready;
   const [update] = mock.statusUpdates();
   assert.equal(update.id, 'today');
-  assert.equal(update.text, '1M today');
-  assert.match(update.tooltip, /^Today: 1M tokens · \$3\.00 est\./);
+  assert.equal(update.text, '今天 1M');
+  assert.match(update.tooltip, /^今天：1M token · 預估 \$3\.00/);
   await worker.stop();
 });
 
@@ -371,8 +371,8 @@ test('status bar shows $0.00 when today has only unpriced usage', async () => {
   const worker = startWorker(mock.orca, fakeScanner(() => result(records)), { statusBar: true, now: NOON, pollMs: 60_000 });
   await worker.ready;
   const [update] = mock.statusUpdates();
-  assert.equal(update.text, '1.2k today');
-  assert.match(update.tooltip, /^Today: 1\.2k tokens · \$0\.00 est\./);
+  assert.equal(update.text, '今天 1.2k');
+  assert.match(update.tooltip, /^今天：1\.2k token · 預估 \$0\.00/);
   await worker.stop();
 });
 
@@ -660,9 +660,9 @@ test('status and folder entries from the scan show on report.sources, with local
   await worker.ready;
   const report = await mock.handlers.get('usage.report')({});
   const [local, missing, present] = report.sources;
-  assert.deepEqual([local.id, local.kind, local.label], ['local', 'local', 'This machine']);
+  assert.deepEqual([local.id, local.kind, local.label], ['local', 'local', '這台電腦']);
   assert.equal(local.state, 'warning');
-  assert.equal(local.message, '2 transcript files could not be read');
+  assert.equal(local.message, '有 2 個對話紀錄檔讀不到');
   assert.equal(local.records, 1);
   assert.deepEqual([missing.id, missing.kind, missing.label, missing.state, missing.message], ['folder:' + folder, 'folder', folder, 'warning', 'Folder not found']);
   assert.deepEqual([present.id, present.state, present.files, present.records], ['folder:' + folder + '-codex', 'ok', 3, 4]);
@@ -677,7 +677,7 @@ test('skipped compressed files show on the This machine status', async () => {
   await worker.ready;
   const [local] = (await mock.handlers.get('usage.report')({})).sources;
   assert.equal(local.state, 'warning');
-  assert.equal(local.message, '1 transcript file could not be read; 3 compressed Codex files skipped: zstd unavailable; 1 compressed Codex file skipped: too large');
+  assert.equal(local.message, '有 1 個對話紀錄檔讀不到；略過 3 個壓縮的 Codex 檔：無法解壓縮 zstd；略過 1 個壓縮的 Codex 檔：檔案太大');
   await worker.stop();
 });
 
@@ -748,7 +748,7 @@ test('scope worktrees falls back to an unscoped report with scopeError when work
   const worker = startWorker(mock.orca, fakeScanner(() => result([usageRecord()])), { now: NOON, pollMs: 60_000, build });
   await worker.ready;
   const report = await mock.handlers.get('usage.report')({ scope: 'worktrees' });
-  assert.match(report.scopeError, /Worktree scope unavailable: workspace service down/);
+  assert.match(report.scopeError, /無法套用工作樹範圍：workspace service down/);
   assert.equal(options.at(-1).scope, undefined);
   assert.equal(report.totals.turns, 1);
   await worker.stop();
@@ -870,9 +870,9 @@ test('an agent finishing a turn triggers one forced local rescan after it settle
 test('statusText shows today tokens, cost and cache hit rate', async () => {
   const { statusText } = await import('../src/worker.mjs');
   const t = statusText({ today: { total: 4_200_000_000, costUsd: 271.9 }, daily: [{ input: 10, cacheRead: 990, cacheWrite: 0 }] });
-  assert.equal(t.text, '4.2B today');
-  assert.equal(t.tooltip, 'Today: 4.2B tokens · $271.90 est. · 99.0% cache hits. Click to show or hide the sidebar.');
-  assert.match(statusText({}).tooltip, /no cache use yet/);
+  assert.equal(t.text, '今天 4.2B');
+  assert.equal(t.tooltip, '今天：4.2B token · 預估 $271.90 · 快取命中 99.0%。點一下可顯示或隱藏側邊欄。');
+  assert.match(statusText({}).tooltip, /還沒用到快取/);
 });
 
 

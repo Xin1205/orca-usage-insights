@@ -148,5 +148,5 @@ export function pixelBanner(report, opts = {}) {
       x += run
     }
   }
-  return `<svg class="banner" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" role="img" aria-label="Pixel skyline drawn from your usage" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
+  return `<svg class="banner" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" role="img" aria-label="用你的用量畫成的像素天際線" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
 }

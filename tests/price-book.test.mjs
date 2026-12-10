@@ -191,13 +191,13 @@ test('a source that does not answer in time is reported as timed out', async () 
 test('an HTML page where the file should be is a failed source', async () => {
   const { priceBook } = book({ replies: sources({ litellm: reply(200, '<!doctype html><html></html>') }) });
   const result = await priceBook.sync([OPUS]);
-  assert.equal(result.sources[0].error, 'not JSON');
+  assert.equal(result.sources[0].error, '不是 JSON 格式');
 });
 
 test('a file with no models in it is a failed source', async () => {
   const { priceBook } = book({ replies: sources({ litellm: ok({}) }) });
   const result = await priceBook.sync([OPUS]);
-  assert.equal(result.sources[0].error, 'no models in the file');
+  assert.equal(result.sources[0].error, '檔案裡沒有任何模型');
 });
 
 test('a redirect is refused and reported as a failed source', async () => {
@@ -538,5 +538,5 @@ test('without a cache directory the catalog is the bundled one, and writes fail 
 test('without a fetch function each source fails with a reason', async () => {
   const priceBook = createPriceBook({ fs: memoryFs(), dir: DIR, bundled: BUNDLED, now: () => NOW });
   const result = await priceBook.sync([OPUS]);
-  assert.deepEqual(result.sources.map((source) => source.error), ['fetch is not available', 'fetch is not available']);
+  assert.deepEqual(result.sources.map((source) => source.error), ['無法連網下載（fetch 不可用）', '無法連網下載（fetch 不可用）']);
 });

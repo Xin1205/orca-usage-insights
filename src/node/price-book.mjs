@@ -123,7 +123,7 @@ export function createPriceBook({
   }
 
   async function getJson(url) {
-    if (typeof fetch !== 'function') throw new Error('fetch is not available');
+    if (typeof fetch !== 'function') throw new Error('無法連網下載（fetch 不可用）');
     const response = await fetch(url, {
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
@@ -137,9 +137,9 @@ export function createPriceBook({
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Error('not JSON');
+      throw new Error('不是 JSON 格式');
     }
-    if (!isObject(json)) throw new Error('not a JSON object');
+    if (!isObject(json)) throw new Error('不是 JSON 物件');
     return json;
   }
 
@@ -148,7 +148,7 @@ export function createPriceBook({
     let error;
     try {
       data = source.parse(await getJson(source.url), { asOf: today(now()) });
-      if (data.entries.length === 0) throw new Error('no models in the file');
+      if (data.entries.length === 0) throw new Error('檔案裡沒有任何模型');
     } catch (failure) {
       data = null;
       error = describe(failure);

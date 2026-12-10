@@ -22,7 +22,7 @@ test('the prompt starts with the marker and holds numbers, paths and the safety 
   const { prompt, estTokens } = buildExplainPrompt(finding());
   assert.ok(prompt.startsWith('<!-- usage-insights explain v1 -->\n'));
   assert.match(prompt, /\$12\.35/);
-  assert.match(prompt, /Target: "big\.mjs"/);
+  assert.match(prompt, /目標："big\.mjs"/);
   assert.match(prompt, /untrusted transcript data/);
   assert.match(prompt, /do not edit files/);
   assert.equal(estTokens, Math.ceil(prompt.length / 4) + 500, 'a capped 2,000-byte excerpt counts 500 tokens');
@@ -65,7 +65,7 @@ test('the commands print the right bytes of plain and compressed files', async (
 
 test('cache-expired has no target line and no excerpts', () => {
   const { prompt } = buildExplainPrompt(finding({ kind: 'cache-expired', evidence: [] }));
-  assert.ok(!prompt.includes('Target:'));
+  assert.ok(!prompt.includes('目標：'));
   assert.match(prompt, /no transcript excerpts/);
 });
 

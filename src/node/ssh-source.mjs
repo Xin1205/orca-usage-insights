@@ -88,7 +88,7 @@ export function createSshSource({
     status = { ...status, state: last ? status.state : 'loading' };
     try {
       const listing = parseListing((await exec(LIST_SCRIPT)).stdout);
-      if (!listing) throw new Error('the host stopped before listing every transcript');
+      if (!listing) throw new Error('主機在列完所有對話紀錄之前就中斷了');
       const seen = new Set();
       const jobs = [];
       for (const file of listing) {
@@ -157,7 +157,7 @@ export function createSshSource({
     });
     const { stdout } = await exec(readScript(jobs), (chunk) => parser.push(chunk), readIdleTimeoutMs);
     if (stdout !== undefined) parser.push(stdout);
-    if (!parser.end()) throw new Error('the connection closed before every file was read');
+    if (!parser.end()) throw new Error('連線在讀完所有檔案之前就關閉了');
   }
 
   // Runs one script over ssh. With onChunk, stdout is streamed to it and not kept.
@@ -201,7 +201,7 @@ export function createSshSource({
         clearTimeout(timer);
         timer = setTimeout(() => {
           proc.kill();
-          settle(reject, Object.assign(new Error(`no response from ${host} for ${Math.round(idleMs / 1000)} s`), { code: 'ETIMEDOUT' }));
+          settle(reject, Object.assign(new Error(`${host} 已 ${Math.round(idleMs / 1000)} 秒沒有回應`), { code: 'ETIMEDOUT' }));
         }, idleMs);
         timer.unref?.();
       };
@@ -344,11 +344,11 @@ export function createSshSource({
 // Turns ssh failures into one line a person can act on.
 export function explain(error) {
   const msg = String(error?.message ?? error);
-  if (error?.code === 'ENOENT') return 'ssh was not found on this machine. Install OpenSSH or add it to PATH.';
-  if (/Permission denied/i.test(msg)) return 'SSH login was refused. Use a key or ssh-agent; passwords are not supported.';
-  if (/Could not resolve hostname|Name or service not known/i.test(msg)) return 'Unknown host. Check the name, or add it to ~/.ssh/config.';
-  if (/Host key verification failed/i.test(msg)) return 'Host key not trusted yet. Connect once with ssh in a terminal to accept it.';
-  if (/Connection (timed out|refused)|ETIMEDOUT|No route to host/i.test(msg)) return `Could not connect: ${msg}`;
+  if (error?.code === 'ENOENT') return '這台電腦找不到 ssh。請安裝 OpenSSH，或把它加進 PATH。';
+  if (/Permission denied/i.test(msg)) return 'SSH 登入被拒。請用金鑰或 ssh-agent，不支援密碼登入。';
+  if (/Could not resolve hostname|Name or service not known/i.test(msg)) return '找不到主機。請檢查名稱，或把它加進 ~/.ssh/config。';
+  if (/Host key verification failed/i.test(msg)) return '還沒信任這台主機的金鑰。請先在終端機用 ssh 連一次並接受。';
+  if (/Connection (timed out|refused)|ETIMEDOUT|No route to host/i.test(msg)) return `無法連線：${msg}`;
   return msg;
 }
 
