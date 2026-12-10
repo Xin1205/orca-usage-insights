@@ -38,3 +38,15 @@ export function twdAxis(usd) {
   if (v >= 1_000) return `NT$${(v / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
   return `NT$${v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')}`;
 }
+
+// 按「同步價格」時順便更新匯率（繁中版新增）。來源：fawazahmed0/exchange-api（CC0、免金鑰、每日更新的國際中間價），
+// jsDelivr 抓不到時改用同一份資料的 Cloudflare 備援網址。中間價通常比臺銀即期賣出低約 0.2%。
+export const FX_SOURCE_NAME = '國際中間價（fawazahmed0/exchange-api）';
+
+/** 解析 usd.json：{ date: 'YYYY-MM-DD', usd: { twd: 33.03 } } → { rate, date }；不合理就丟錯。 */
+export function parseFxReply(json) {
+  const raw = Number(json?.usd?.twd);
+  if (!Number.isFinite(raw) || raw < 10 || raw > 100) throw new Error('匯率資料裡沒有合理的新台幣匯率');
+  const date = typeof json?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(json.date) ? json.date : null;
+  return { rate: Math.round(raw * 100) / 100, date };
+}

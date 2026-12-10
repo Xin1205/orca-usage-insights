@@ -1,7 +1,7 @@
 // Breakdown view, Sync dialog and price line: HTML builders from the worker's replies. No DOM
 // access and no dollar math beyond formatting; panel.js owns events and requests.
 import { esc, sparkline, PROVIDER_LABELS } from './charts.mjs'
-import { twd } from '../core/twd.mjs'
+import { twd, getTwdRate } from '../core/twd.mjs'
 
 export const BUCKET_INFO = {
   startup: { label: '工作階段開場', tip: '在你第一則訊息之前載入的系統提示詞、工具定義和記憶檔。', color: 'var(--s4)' },
@@ -206,7 +206,8 @@ export function priceLine(status) {
     status.canUndo ? '<button class="link-btn" data-price="undo">復原</button>' : '',
     status.overlay ? '<button class="link-btn" data-price="reset">重設為內建價格</button>' : '',
   ].join('')
-  return `<span class="muted">${esc(from)}${own}</span>${actions}${problems}`
+  const rate = ` · 匯率 1 美元＝${esc(String(getTwdRate()))} 新台幣（按同步會一起更新）`
+  return `<span class="muted">${esc(from)}${own}${rate}</span>${actions}${problems}`
 }
 
 // A row whose sources give exactly the price in use changes nothing, so it is counted, not listed.
@@ -217,10 +218,17 @@ export function changedSyncRows(rows = []) {
   })
 }
 
+// 同步時順便抓的匯率結果（繁中版新增）。
+export function fxLine(fx) {
+  if (!fx) return ''
+  if (fx.ok) return `<li class="ok">匯率：已更新為 1 美元＝${esc(String(fx.rate))} 新台幣（${esc(fx.source || '國際中間價')}${fx.date ? `，${esc(fx.date)}` : ''}）</li>`
+  return `<li class="bad">匯率：這次沒抓到，沿用 ${esc(String(fx.rate))}（${esc(fx.error || '失敗')}）</li>`
+}
+
 export function syncBody(result) {
   const sources = (result.sources || [])
     .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${s.ok ? `你用的模型有 ${s.rows} 筆價格` : esc(s.error || '失敗')}</li>`)
-    .join('')
+    .join('') + fxLine(result.fx)
   const all = result.rows || []
   const rows = changedSyncRows(all)
   const same = all.length - rows.length

@@ -438,3 +438,13 @@ button.src:disabled { cursor: progress; opacity: .7; }
 .ctx-list li.danger-tone .ctx-bar span { background: var(--orca-destructive, #e34948); }
 .ctx-list li.danger-tone .pct { color: var(--orca-destructive, #e34948); }
 .ctx-meta { font-size: 12px; }
+
+/* 能按的一律看得出是按鈕（筑馨 2026-12-10）：有框、有底、圓角、滑過變色、手指游標。 */
+.link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.link-btn:hover { background: var(--accent); border-color: color-mix(in srgb, var(--fg) 30%, var(--border)); color: var(--fg); }
+.link-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.note .link-btn { font-weight: 600; margin-left: 8px; }
+.crumb:not([aria-current="page"]) { border: 1px solid var(--border); background: var(--card); color: var(--fg); }
+.crumb:not([aria-current="page"]):hover { background: var(--accent); }
+.source-details summary { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); transition: background-color .15s ease; }
+.source-details summary:hover { background: var(--accent); }

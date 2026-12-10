@@ -8,9 +8,15 @@ import { buildCatalog, resolveModel } from '../core/catalog.mjs';
 import { diffCatalog, overriddenKeysOf, proposalOf } from '../core/price-diff.mjs';
 import { parseLiteLLM, parseModelsDev, today } from '../core/price-sources.mjs';
 import { newestAsOf } from '../core/report.mjs';
+import { FX_SOURCE_NAME, parseFxReply } from '../core/twd.mjs';
 
 const LITELLM_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
 const MODELSDEV_URL = 'https://models.dev/api.json';
+// 匯率（繁中版新增）：主網址 jsDelivr，失敗改 Cloudflare 備援；兩者是同一份 CC0 資料。
+const FX_URLS = [
+  'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json',
+  'https://latest.currency-api.pages.dev/v1/currencies/usd.min.json',
+];
 const USER_AGENT = 'usage-insights';
 const OVERLAY_FILE = 'price-overlay-v1.json';
 const OVERRIDES_FILE = 'price-overrides.json';
@@ -141,6 +147,20 @@ export function createPriceBook({
     }
     if (!isObject(json)) throw new Error('不是 JSON 物件');
     return json;
+  }
+
+  // 抓一次美金兌新台幣。成功回 { rate, date, source }，兩個網址都失敗就丟錯（呼叫端保留原匯率）。
+  async function fetchTwdRate() {
+    const errors = [];
+    for (const url of FX_URLS) {
+      try {
+        return { ...parseFxReply(await getJson(url)), source: FX_SOURCE_NAME };
+      } catch (failure) {
+        errors.push(describe(failure));
+      }
+    }
+    log(`fx: failed: ${errors.join(' / ')}`);
+    throw new Error(errors.join(' / '));
   }
 
   async function pull(source) {
@@ -284,6 +304,7 @@ export function createPriceBook({
     catalog: async () => (await current()).catalog,
     status,
     sync,
+    fetchTwdRate,
     preview,
     apply: serial(apply),
     undo: serial(undo),

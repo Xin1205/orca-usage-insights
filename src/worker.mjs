@@ -278,13 +278,33 @@ export function startWorker(orca, scanner, {
   async function syncPrices() {
     const gathered = await track(() => gather({ force: false, detach: false }));
     const inUse = distinctNames(gathered.records, 'model');
-    const result = await priceBook.sync(inUse);
+    const [result, fx] = await Promise.all([priceBook.sync(inUse), syncTwdRate()]);
     const preTicked = result.rows.filter((row) => row.ticked).map((row) => row.key);
     const before = await priceBook.catalog();
     const after = await priceBook.preview(result.diffId, preTicked);
     const beforeUsd = build(gathered.records, { range: '30d', now: now(), catalog: before }).totals.costUsd;
     const afterUsd = build(gathered.records, { range: '30d', now: now(), catalog: after }).totals.costUsd;
-    return { ...result, impact: { beforeUsd, afterUsd }, twdRate: getTwdRate() };
+    return { ...result, impact: { beforeUsd, afterUsd }, twdRate: getTwdRate(), fx };
+  }
+
+  // 按同步時順便更新匯率（繁中版新增）：成功就寫回設定 usdToTwd；失敗保留原匯率，面板顯示原因。
+  async function syncTwdRate() {
+    if (typeof priceBook.fetchTwdRate !== 'function') return { ok: false, rate: getTwdRate(), error: '這個版本不支援' };
+    try {
+      const got = await priceBook.fetchTwdRate();
+      const rate = setTwdRate(got.rate);
+      lastSettings = { ...lastSettings, usdToTwd: String(rate) };
+      try {
+        await orca.host.call('settings.set', { key: 'usdToTwd', value: String(rate) });
+      } catch (error) {
+        orca.log(`Usage Insights: could not save the exchange rate: ${shortMessage(error)}`);
+      }
+      cache.reports.clear();
+      notify('usage.changed', { generatedAt: now().toISOString() });
+      return { ok: true, rate, date: got.date, source: got.source };
+    } catch (error) {
+      return { ok: false, rate: getTwdRate(), error: shortMessage(error) };
+    }
   }
 
   async function changePrices(change) {

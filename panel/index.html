@@ -445,6 +445,16 @@ button.src:disabled { cursor: progress; opacity: .7; }
 .ctx-list li.danger-tone .ctx-bar span { background: var(--orca-destructive, #e34948); }
 .ctx-list li.danger-tone .pct { color: var(--orca-destructive, #e34948); }
 .ctx-meta { font-size: 12px; }
+
+/* 能按的一律看得出是按鈕（筑馨 2026-12-10）：有框、有底、圓角、滑過變色、手指游標。 */
+.link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.link-btn:hover { background: var(--accent); border-color: color-mix(in srgb, var(--fg) 30%, var(--border)); color: var(--fg); }
+.link-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.note .link-btn { font-weight: 600; margin-left: 8px; }
+.crumb:not([aria-current="page"]) { border: 1px solid var(--border); background: var(--card); color: var(--fg); }
+.crumb:not([aria-current="page"]):hover { background: var(--accent); }
+.source-details summary { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); transition: background-color .15s ease; }
+.source-details summary:hover { background: var(--accent); }
 </style>
 </head>
 <body>
@@ -753,6 +763,18 @@ function twdAxis(usd) {
   if (v >= 1_000_000) return `NT$${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   if (v >= 1_000) return `NT$${(v / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
   return `NT$${v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')}`;
+}
+
+// 按「同步價格」時順便更新匯率（繁中版新增）。來源：fawazahmed0/exchange-api（CC0、免金鑰、每日更新的國際中間價），
+// jsDelivr 抓不到時改用同一份資料的 Cloudflare 備援網址。中間價通常比臺銀即期賣出低約 0.2%。
+const FX_SOURCE_NAME = '國際中間價（fawazahmed0/exchange-api）';
+
+/** 解析 usd.json：{ date: 'YYYY-MM-DD', usd: { twd: 33.03 } } → { rate, date }；不合理就丟錯。 */
+function parseFxReply(json) {
+  const raw = Number(json?.usd?.twd);
+  if (!Number.isFinite(raw) || raw < 10 || raw > 100) throw new Error('匯率資料裡沒有合理的新台幣匯率');
+  const date = typeof json?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(json.date) ? json.date : null;
+  return { rate: Math.round(raw * 100) / 100, date };
 }
 
 // src/panel/charts.mjs
@@ -1470,7 +1492,8 @@ function priceLine(status) {
     status.canUndo ? '<button class="link-btn" data-price="undo">復原</button>' : '',
     status.overlay ? '<button class="link-btn" data-price="reset">重設為內建價格</button>' : '',
   ].join('')
-  return `<span class="muted">${esc(from)}${own}</span>${actions}${problems}`
+  const rate = ` · 匯率 1 美元＝${esc(String(getTwdRate()))} 新台幣（按同步會一起更新）`
+  return `<span class="muted">${esc(from)}${own}${rate}</span>${actions}${problems}`
 }
 
 // A row whose sources give exactly the price in use changes nothing, so it is counted, not listed.
@@ -1481,10 +1504,17 @@ function changedSyncRows(rows = []) {
   })
 }
 
+// 同步時順便抓的匯率結果（繁中版新增）。
+function fxLine(fx) {
+  if (!fx) return ''
+  if (fx.ok) return `<li class="ok">匯率：已更新為 1 美元＝${esc(String(fx.rate))} 新台幣（${esc(fx.source || '國際中間價')}${fx.date ? `，${esc(fx.date)}` : ''}）</li>`
+  return `<li class="bad">匯率：這次沒抓到，沿用 ${esc(String(fx.rate))}（${esc(fx.error || '失敗')}）</li>`
+}
+
 function syncBody(result) {
   const sources = (result.sources || [])
     .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${s.ok ? `你用的模型有 ${s.rows} 筆價格` : esc(s.error || '失敗')}</li>`)
-    .join('')
+    .join('') + fxLine(result.fx)
   const all = result.rows || []
   const rows = changedSyncRows(all)
   const same = all.length - rows.length
