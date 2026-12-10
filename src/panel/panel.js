@@ -3,15 +3,21 @@ import { stackedBars, calendarHeatmap, punchCard, donut, hBars, sparkline, areaT
 import { pixelBanner } from './art.mjs'
 import { headline, tree, findings, notAnalysed, legend, priceLine, syncBody, changedSyncRows } from './breakdown.js'
 import { normalizeQuery, localDay, dayKey, MIN_USAGE_DATE, RANGE_DAYS } from '../core/query.mjs'
+import { twd, twdAxis, setTwdRate, getTwdRate } from '../core/twd.mjs'
 
 const $ = (id) => document.getElementById(id)
 const host = globalThis.orca
 const state = { view: 'usage', range: '7d', defaultRange: '7d', rangePicked: false, startDate: '', endDate: '', models: null, modelSearch: '', provider: 'all', host: 'all', scope: 'all', cache: true, metric: 'tokens', breakdown: 'model', sort: 'default', report: null, busy: false, bd: null, bdPath: [], prices: null, sync: null }
 const NOTE_KEY = 'usage-insights.prices-note.1.2.0'
 
+// 新台幣（繁中版）：美元金額依設定的匯率換算，見 src/core/twd.mjs。
 function money(n) {
-  const v = Number(n) || 0
-  return '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2))
+  return twd(Number(n) || 0)
+}
+// 工作程序回傳的匯率（設定可改），每次拿到就更新。
+function takeRate(answer) {
+  if (answer && Number.isFinite(answer.twdRate)) setTwdRate(answer.twdRate)
+  return answer
 }
 // One decimal, never rounding up to 100.0% unless it is exactly 100%.
 function pct1(x) {
@@ -59,9 +65,10 @@ async function load(kind = 'usage.report') {
     $('skeleton').hidden = false
   }
   try {
-    state.report = await request(kind, filterInput({ usage: true }))
+    state.report = takeRate(await request(kind, filterInput({ usage: true })))
     render()
     if (state.view === 'breakdown') setTimeout(() => loadBreakdown(), 0)
+    if (state.view === 'context') setTimeout(() => loadContext(), 0)
     $('live').textContent = kind === 'usage.refresh' ? `已重新整理。期間內共 ${compact(state.report.totals.total)} token。` : ''
   } catch (err) {
     showStatus(`無法載入用量：${err?.message || err}`, true)
@@ -349,7 +356,7 @@ export function render() {
   const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : '全部歷史'
   $('selection-summary').textContent = `${span} · ${zone} · ${includeCache ? '含快取 token' : '不含快取 token'} · 所有帳號合併計算`
   $('date-hint').textContent = `以本地日期計算，含開始與結束當天（${zone}）。只看一天就選同一天。`
-  $('hero-sub').textContent = `token · 預估 ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''}`
+  $('hero-sub').textContent = `token · 約 ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''}（以 API 牌價估）`
 
   // Controls reflect state.
   for (const b of $('ranges').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.range === state.range))
@@ -374,17 +381,17 @@ export function render() {
   if (focusGroup && !$('filters-pop').hidden) $(focusGroup)?.querySelector('[aria-checked="true"]')?.focus()
 
   const empty = t.turns === 0
-  $('status').hidden = !empty || state.view === 'breakdown'
+  $('status').hidden = !empty || state.view !== 'usage'
   if (empty) {
     $('status').textContent = '這段日期和篩選條件下沒有用量紀錄。可以換個期間、選「所有模型」，或重設篩選。'
     $('status').classList.remove('error')
   }
-  $('content').hidden = state.view === 'breakdown'
+  $('content').hidden = state.view !== 'usage'
 
   const daySpark = sparkline(r.daily.map((d) => keys.reduce((s, k) => s + (d[k] || 0), 0)))
   $('tiles').innerHTML = [
     tile('Token', compact(shownTotal), `輸入 ${compact(t.input)} · 輸出 ${compact(t.output)}`, `<div class="spark-wrap">${daySpark}</div>`),
-    tile('預估費用', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? '部分模型沒有價格' : '以 API 定價計算'),
+    tile('預估費用', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? '部分模型沒有價格' : `以 API 牌價估・1 美元 ${getTwdRate()} 元`),
     tile('今天', compact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
     cacheTile(t),
     tile('工作階段／回合', `${t.sessions.toLocaleString()} / ${t.turns.toLocaleString()}`),
@@ -441,7 +448,7 @@ function renderOverview(r, keys, widthOf) {
   const all = r.seriesByProvider || [{ provider: r.byProvider?.[0]?.provider || 'claude', daily: r.daily }]
   const live = all.filter((s) => s.daily.some((d) => d.total > 0))
   const series = live.length ? live : all
-  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + compact(v) : compact, width: widthOf('trend'), height: 210 })
+  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? twdAxis : compact, width: widthOf('trend'), height: 210 })
   const cells = [
     ['處理的 token', compact(t.total)],
     ...(keys.includes('cacheRead') ? [['快取讀取', compact(t.cacheRead)], ['快取寫入', compact(t.cacheWrite)]] : []),
@@ -517,15 +524,17 @@ function renderBreakdown(r) {
 
 function renderView() {
   const bd = state.view === 'breakdown'
+  const ctx = state.view === 'context'
   for (const b of $('view').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.view === state.view))
-  $('metric').hidden = bd
-  $('sec-cache').hidden = bd
-  $('sec-models').hidden = bd
-  $('selection-summary').hidden = bd
+  $('metric').hidden = bd || ctx
+  $('sec-cache').hidden = bd || ctx
+  $('sec-models').hidden = bd || ctx
+  $('selection-summary').hidden = bd || ctx
   renderChips()
-  $('content').hidden = bd || !state.report
+  $('content').hidden = bd || ctx || !state.report
   $('bd').hidden = !bd
-  if (bd) $('status').hidden = true
+  $('ctx').hidden = !ctx
+  if (bd || ctx) $('status').hidden = true
   $('prices').hidden = !state.prices
   $('prices').innerHTML = priceLine(state.prices)
 }
@@ -540,6 +549,45 @@ function renderNote() {
   el.hidden = false
 }
 
+// 上下文分頁（繁中版新增，改寫自 Context Meter）：每個房的上下文用了幾成，最滿的在前。
+function ctxAgo(iso) {
+  const ms = Date.now() - Date.parse(iso)
+  if (!Number.isFinite(ms)) return ''
+  const min = Math.max(0, Math.round(ms / 60000))
+  return min < 1 ? '剛剛' : min < 60 ? `${min} 分鐘前` : `${Math.round(min / 60)} 小時前`
+}
+const CTX_WINDOW_NOTE = { log: '紀錄', 'built-in': '內建', setting: '設定', default: '預設', raised: '已超過，改以 100 萬計' }
+const CTX_CLIENT = { claude: 'Claude', codex: 'Codex' }
+export function contextRows(answer) {
+  const rows = answer?.sessions || []
+  if (!rows.length) return `<li class="muted">最近 ${answer?.recentHours ?? 2} 小時沒有房在動。</li>`
+  return rows.map((s) => {
+    const { current, window, windowSource } = s.context
+    const share = current !== null && window ? current / window : null
+    const tone = share === null ? '' : share >= 0.9 ? 'danger-tone' : share >= 0.7 ? 'warn-tone' : ''
+    const pctText = share === null ? '—' : `${Math.round(share * 100)}%`
+    const size = `${compact(current ?? 0)} / ${window ? compact(window) : '?'}`
+    const bits = [CTX_CLIENT[s.client] || s.client, s.model, size, window ? `視窗：${CTX_WINDOW_NOTE[windowSource] || windowSource}` : '', s.compactions ? `壓縮過 ${s.compactions} 次` : '', s.lastActivity ? ctxAgo(s.lastActivity) : ''].filter(Boolean)
+    const width = share === null ? 0 : Math.min(100, share * 100)
+    return `<li class="${tone}"><div class="ctx-row"><span class="name" title="${esc(s.name)}">${esc(s.name)}</span><span class="pct">${esc(pctText)}</span></div><div class="ctx-bar"><span style="width:${width.toFixed(1)}%"></span></div><div class="ctx-meta muted">${esc(bits.join(' · '))}</div></li>`
+  }).join('')
+}
+async function loadContext() {
+  $('ctx-status').hidden = true
+  try {
+    const answer = await request('context.read')
+    $('ctx-sub').textContent = `最近 ${answer.recentHours} 小時有動的房 · ${ctxAgo(answer.generatedAt)}更新`
+    $('ctx-list').innerHTML = contextRows(answer)
+    if (!answer.complete) {
+      $('ctx-status').textContent = '紀錄太多，這次沒讀完，下次更新會補上。'
+      $('ctx-status').hidden = false
+    }
+  } catch (err) {
+    $('ctx-status').textContent = `讀不到上下文：${err?.message || err}`
+    $('ctx-status').hidden = false
+  }
+}
+
 async function loadBreakdown() {
   if (state.bdBusy) { state.bdAgain = true; return }
   state.bdBusy = true
@@ -550,7 +598,7 @@ async function loadBreakdown() {
     $('bd-status').hidden = false
   }
   try {
-    const view = await request('usage.breakdown', { ...filterInput(), ...(state.bdPath.length ? { path: state.bdPath } : {}) })
+    const view = takeRate(await request('usage.breakdown', { ...filterInput(), ...(state.bdPath.length ? { path: state.bdPath } : {}) }))
     if (view?.loading) {
       const { done = 0, total = 0 } = view.loading
       $('bd-status').textContent = `正在讀取對話紀錄… 已讀 ${done.toLocaleString()}／${total.toLocaleString()} 個檔案，讀完會自動更新。`
@@ -666,7 +714,7 @@ async function openSync() {
   state.sync = null
   if (!dlg.open) dlg.showModal?.()
   try {
-    state.sync = await request('prices.sync')
+    state.sync = takeRate(await request('prices.sync'))
     $('sync-body').innerHTML = syncBody(state.sync)
     $('sync-apply').disabled = !changedSyncRows(state.sync.rows).some((r) => r.status !== 'overridden')
   } catch (err) {
@@ -727,6 +775,7 @@ function bindBreakdown() {
     state.view = b.dataset.view
     renderView()
     if (state.view === 'breakdown') loadBreakdown()
+    else if (state.view === 'context') loadContext()
     else if (state.report) render()
     else load()
   })
@@ -768,6 +817,7 @@ function bindBreakdown() {
 // A finished Breakdown offers an update instead of reordering under the reader.
 function onChanged() {
   loadPrices()
+  if (state.view === 'context') return loadContext()
   if (state.view !== 'breakdown') return load()
   if (state.bdLoading || !state.bd) return loadBreakdown()
   $('bd-stale').hidden = false

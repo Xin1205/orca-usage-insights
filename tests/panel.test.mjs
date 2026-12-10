@@ -84,7 +84,7 @@ test('panel requests a report and renders every section', async () => {
   assert.match(get('tiles').innerHTML, /226\.8k/)
   assert.match(get('tiles').innerHTML, /快取命中率/)
   assert.match(get('tiles').innerHTML, /重複利用/)
-  assert.match(get('tiles').innerHTML, /\$21\.00\+/)
+  assert.match(get('tiles').innerHTML, /NT\$695\+/)
   assert.match(get('daily').innerHTML, /<svg/)
   assert.match(get('calendar').innerHTML, /cell q4/)
   assert.match(get('punch').innerHTML, /<circle/)

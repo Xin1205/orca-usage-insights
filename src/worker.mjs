@@ -19,6 +19,8 @@ import { cacheDir, homeDir, pathFor } from './node/paths.mjs';
 import { createPriceBook } from './node/price-book.mjs';
 import { createScanner } from './node/scan.mjs';
 import { createSshSource } from './node/ssh-source.mjs';
+import { createContextReader, parseWindows, roomName, share, DEFAULT_CLAUDE_WINDOW, DEFAULT_RECENT_HOURS } from './node/context-reader.mjs';
+import { getTwdRate, setTwdRate, twd } from './core/twd.mjs';
 
 const SCOPES = new Set(['all', 'worktrees']);
 const CACHE_FILE = 'scan-cache-v6.json';
@@ -28,6 +30,11 @@ const POLL_MS = 60_000;
 const SSH_WAIT_MS = 1_500;
 const WORKSPACE_TTL_MS = 30_000;
 const STATUS_ID = 'today';
+// 繁中版：底部第二顆「最滿的房 xx%」。70% 黃、90% 紅。
+const CONTEXT_STATUS_ID = 'context';
+const CONTEXT_WARNING = 0.7;
+const CONTEXT_DANGER = 0.9;
+const TOOLTIP_LIMIT = 256;
 // Breakdown waits this long for the digest scan, then answers { loading } and posts usage.changed later.
 const BREAKDOWN_WAIT_MS = 10_000;
 // A full GC follows SETTLE_MS after a pass this long.
@@ -97,6 +104,7 @@ export function startWorker(orca, scanner, {
   }),
   makeDigestScanner = () => createDigestScanner({ cacheDir: sshCacheDir ? join(sshCacheDir, 'digests-v1') : null, home, platform, sharedPool: scanner.pool?.() ?? null }),
   breakdownWaitMs = BREAKDOWN_WAIT_MS,
+  contextReader = createContextReader({ home }),
 } = {}) {
   const paths = pathFor(platform);
   let cache = { records: null, day: null, reports: new Map() };
@@ -114,6 +122,7 @@ export function startWorker(orca, scanner, {
   const inFlight = new Set();
 
   let lastExtra = { claude: [], codex: [], disabled: [] };
+  let lastContext = { recentHours: DEFAULT_RECENT_HOURS, windows: [], claudeDefault: DEFAULT_CLAUDE_WINDOW };
   let digestScanner = null;
   let digestJob = null;
   let lastDigests = null;
@@ -136,6 +145,10 @@ export function startWorker(orca, scanner, {
   // Sync is not tracked: it may wait on the network, and stop() must not. Its own scan is tracked.
   orca.panels.handle('usage.breakdown', (input) => track(async () => breakdown(parseBreakdownInput(input, now()))));
   orca.panels.handle('usage.explain', (input) => track(async () => explain(parseExplainInput(input, now()))));
+  orca.panels.handle('context.read', () => track(async () => {
+    await readConfig();
+    return readContext();
+  }));
   orca.panels.handle('sources.toggle', (input) => track(async () => toggleSource(parseToggleInput(input))));
 
   // The digest scan runs only from here, never from the poll or the agent rescan.
@@ -168,7 +181,7 @@ export function startWorker(orca, scanner, {
     views.delete(key);
     views.set(key, view);
     if (views.size > VIEWS_KEPT) views.delete(views.keys().next().value);
-    return scope.scopeError ? { ...view, scopeError: scope.scopeError } : view;
+    return { ...view, twdRate: getTwdRate(), ...(scope.scopeError ? { scopeError: scope.scopeError } : {}) };
   }
 
   async function explain(options) {
@@ -271,7 +284,7 @@ export function startWorker(orca, scanner, {
     const after = await priceBook.preview(result.diffId, preTicked);
     const beforeUsd = build(gathered.records, { range: '30d', now: now(), catalog: before }).totals.costUsd;
     const afterUsd = build(gathered.records, { range: '30d', now: now(), catalog: after }).totals.costUsd;
-    return { ...result, impact: { beforeUsd, afterUsd } };
+    return { ...result, impact: { beforeUsd, afterUsd }, twdRate: getTwdRate() };
   }
 
   async function changePrices(change) {
@@ -300,7 +313,7 @@ export function startWorker(orca, scanner, {
       catalog,
     });
     // Sources are attached per request, not cached with the report, because their state changes.
-    return { ...report, sources: gathered.statuses, ...(scope.scopeError ? { scopeError: scope.scopeError } : {}) };
+    return { ...report, twdRate: getTwdRate(), sources: gathered.statuses, ...(scope.scopeError ? { scopeError: scope.scopeError } : {}) };
   }
 
   // Reports are kept per request shape for as long as the records they came from are current and the
@@ -357,6 +370,14 @@ export function startWorker(orca, scanner, {
       if (!settingsFailing) orca.log(`Usage Insights: could not read settings, keeping the last ones: ${shortMessage(error)}`);
       settingsFailing = true;
     }
+    setTwdRate(settings?.usdToTwd);
+    const hours = Number(settings?.contextRecentHours);
+    const claudeDefault = Number(String(settings?.contextDefaultWindow ?? '').replace(/[,_]/g, ''));
+    lastContext = {
+      recentHours: Number.isFinite(hours) && hours > 0 && hours <= 720 ? hours : DEFAULT_RECENT_HOURS,
+      windows: parseWindows(settings?.contextWindows),
+      claudeDefault: Number.isFinite(claudeDefault) && claudeDefault >= 1000 ? claudeDefault : DEFAULT_CLAUDE_WINDOW,
+    };
     return {
       claude: folderList(settings?.extraClaudeFolders, 'Extra Claude Code folder'),
       codex: folderList(settings?.extraCodexFolders, 'Extra Codex folder'),
@@ -565,6 +586,25 @@ export function startWorker(orca, scanner, {
     return store.update(list);
   }
 
+  // 每個房的上下文。同一個房名（例如清房後留下的舊紀錄）只留最新的一筆。
+  async function readContext() {
+    const answer = await contextReader.read({
+      recentHours: lastContext.recentHours,
+      claudeRoots: lastExtra.claude,
+      codexRoots: lastExtra.codex,
+      windows: lastContext.windows,
+      claudeDefault: lastContext.claudeDefault,
+    });
+    const newest = new Map();
+    for (const session of answer.sessions) {
+      const name = roomName(session);
+      const known = newest.get(name);
+      if (!known || String(session.lastActivity) > String(known.lastActivity)) newest.set(name, { ...session, name });
+    }
+    const sessions = answer.sessions.map((s) => newest.get(roomName(s))).filter((s, i, all) => all.indexOf(s) === i);
+    return { ...answer, sessions };
+  }
+
   // A failing panel post is logged and never blocks the status bar update that follows it.
   function notify(name, payload) {
     try {
@@ -588,6 +628,11 @@ export function startWorker(orca, scanner, {
       if (!statusBar) return;
       const report = reportFor(gathered.records, { range: '7d', catalog: await priceBook.catalog() });
       await orca.host.call('statusBar.update', { id: STATUS_ID, ...statusText(report) });
+      try {
+        await orca.host.call('statusBar.update', { id: CONTEXT_STATUS_ID, ...contextStatus(await readContext()) });
+      } catch (error) {
+        orca.log(`Usage Insights: context: ${shortMessage(error)}`);
+      }
     } catch (error) {
       orca.log(`Usage Insights: ${error?.message ?? error}`);
     }
@@ -826,8 +871,27 @@ export function statusText(report) {
   const hit = denom > 0 ? `快取命中 ${Math.min(99.9, Math.round((read / denom) * 1000) / 10).toFixed(1)}%` : '還沒用到快取';
   return {
     text: `今天 ${compact(today.total)}`,
-    tooltip: `今天：${compact(today.total)} token · 預估 $${(today.costUsd ?? 0).toFixed(2)} · ${hit}。點一下可顯示或隱藏側邊欄。`,
+    tooltip: `今天：${compact(today.total)} token · 約 ${twd(today.costUsd ?? 0)}（以 API 牌價估） · ${hit}。點一下可顯示或隱藏側邊欄。`,
   };
+}
+
+// 底部「最滿的房」：文字是百分比，滑過看前幾名，70% 黃、90% 紅。
+export function contextStatus(answer) {
+  const rows = answer?.sessions ?? [];
+  const top = rows[0];
+  const topShare = top ? share(top) : null;
+  if (!top || topShare === null) {
+    return { text: '上下文 —', tone: 'neutral', tooltip: `最近 ${answer?.recentHours ?? DEFAULT_RECENT_HOURS} 小時沒有房在動。點一下開用量面板。` };
+  }
+  const tone = topShare >= CONTEXT_DANGER ? 'danger' : topShare >= CONTEXT_WARNING ? 'warning' : 'neutral';
+  const lines = ['上下文最滿的房：'];
+  for (const s of rows) {
+    const value = share(s);
+    const line = `${value === null ? '—' : `${Math.round(value * 100)}%`} ${s.name ?? roomName(s)}`;
+    if ([...lines, line].join('\n').length > TOOLTIP_LIMIT) break;
+    lines.push(line);
+  }
+  return { text: `最滿 ${Math.round(topShare * 100)}%`, tone, tooltip: lines.join('\n') };
 }
 
 function filesOf(result) {

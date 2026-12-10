@@ -22,10 +22,10 @@ const view = {
 
 test('usd marks estimates, unpriced and unmeasurable values', () => {
   assert.equal(usd(null), '—')
-  assert.equal(usd(3, { est: true }), '≈$3.00')
-  assert.equal(usd(3, { plus: true }), '$3.00+')
-  assert.equal(usd(1234.4), '$1,234')
-  assert.equal(usd(0.004), '$0.0040')
+  assert.equal(usd(3, { est: true }), '≈NT$99.3')
+  assert.equal(usd(3, { plus: true }), 'NT$99.3+')
+  assert.equal(usd(1234.4), 'NT$40,859')
+  assert.equal(usd(0.004), 'NT$0.13')
 })
 
 test('builders escape every label from the worker', () => {
@@ -37,7 +37,7 @@ test('builders escape every label from the worker', () => {
 
 test('the headline shows the Usage total with + when models are unpriced', () => {
   const html = headline(view)
-  assert.match(html, /\$12\.50\+/)
+  assert.match(html, /NT\$414\+/)
   assert.match(html, /未分析/)
 })
 
@@ -53,7 +53,7 @@ test('finding cards carry an Explain button with the finding id and no total', (
   const html = findings(view)
   assert.match(html, /data-explain="large-results:abc"/)
   assert.match(html, /這個模式的費用/)
-  assert.match(findings({ ...view, findings: [] }), /沒有超過 1 美元的模式/)
+  assert.match(findings({ ...view, findings: [] }), /沒有超過 1 美元（約 NT\$33\.1）的模式/)
 })
 
 test('not analysed lists reasons with next steps and the unpriced models', () => {
@@ -90,7 +90,7 @@ test('sync rows keep ticks, and overridden rows cannot be ticked', () => {
     ],
     impact: { beforeUsd: 10, afterUsd: 9 },
   })
-  assert.match(html, /\$10\.00<\/strong> → 套用預設勾選的變更後 <strong>\$9\.00/)
+  assert.match(html, /NT\$331<\/strong> → 套用預設勾選的變更後 <strong>NT\$298/)
   assert.match(html, /data-key="claude-opus-5-5\.output" checked/)
   assert.match(html, /data-key="claude-opus-5-5\.input" disabled/)
   assert.match(html, /models\.dev: timeout/)
@@ -110,6 +110,6 @@ test('Sync leaves out prices that already match and counts them', async () => {
   assert.doesNotMatch(html, /data-key="m\.input"/)
   assert.match(html, /data-key="m\.output"/)
   assert.match(html, /data-key="n\.input"/)
-  assert.match(html, /\$18<span class="muted small">models\.dev \$19/)
+  assert.match(html, /US\$18<span class="muted small">models\.dev US\$19/)
   assert.match(html, /另有 1 筆價格和目前一致/)
 })

@@ -1,10 +1,10 @@
 {
   "manifestVersion": 2,
   "id": "usage-insights",
-  "name": "Usage Insights",
-  "version": "1.2.2",
+  "name": "用量分析（Usage Insights 繁中合併版）",
+  "version": "1.3.0",
   "execution": "trusted-worker",
-  "description": "（繁中版）用圖表看 Claude Code、Codex 和 OpenCode 的 token 用量與預估 API 費用，可依日期、專案、模型和電腦分類；「細目」會拆到每個檔案或指令，並產生提示詞讓你的代理解釋花費高的原因。只讀本機對話紀錄和你自己加的 SSH 主機。",
+  "description": "（繁中合併版）用圖表看 Claude Code、Codex 和 OpenCode 的 token 用量與預估費用（以 API 牌價估、換成新台幣），可依日期、專案、模型和電腦分類；「細目」拆到每個檔案或指令；「上下文」列出最近有動的每個房用了幾成上下文，底部顯示最滿的房。只讀本機對話紀錄和你自己加的 SSH 主機。併入 Context Meter（Ellebam，MIT）的讀取方式。",
   "author": {
     "name": "Etherll",
     "url": "https://github.com/Etherll"
@@ -39,6 +39,13 @@
         "text": "—",
         "icon": "bar-chart-3",
         "tooltip": "用量分析",
+        "command": "toggleSidebar"
+      },
+      {
+        "id": "context",
+        "text": "上下文 —",
+        "icon": "gauge",
+        "tooltip": "上下文最滿的房",
         "command": "toggleSidebar"
       }
     ],
@@ -104,6 +111,50 @@
           "90 天",
           "全部"
         ]
+      },
+      {
+        "key": "usdToTwd",
+        "title": "美金兌新台幣匯率",
+        "description": "費用以 API 牌價（美元）估算，再乘這個匯率顯示成新台幣。預設 33.1＝臺灣銀行牌告匯率美金即期賣出（2026/12/10 13:14 掛牌）。",
+        "type": "string",
+        "default": "33.1",
+        "placeholder": "33.1"
+      },
+      {
+        "key": "contextRecentHours",
+        "title": "上下文：列出最近幾小時有動的房",
+        "description": "「上下文」分頁和底部「最滿」只算這段時間內有寫入紀錄的房（含 Claude 桌面版的房）。",
+        "type": "string",
+        "default": "2",
+        "enum": [
+          "1",
+          "2",
+          "6",
+          "24"
+        ],
+        "enumLabels": [
+          "1 小時",
+          "2 小時",
+          "6 小時",
+          "24 小時"
+        ]
+      },
+      {
+        "key": "contextDefaultWindow",
+        "title": "上下文：Claude 預設視窗大小",
+        "description": "紀錄裡沒寫、內建表也沒有的 Claude 模型，用這個當視窗大小（token）。內建表：Opus 5、Sonnet 5 為 500000，名稱帶 [1m] 為 1000000。",
+        "type": "string",
+        "default": "500000",
+        "placeholder": "500000"
+      },
+      {
+        "key": "contextWindows",
+        "title": "上下文：自訂各模型視窗大小",
+        "description": "一行一個「模型名=視窗大小」，模型名可用 * 當萬用字元，大小可寫 500k、1m 或 50萬。這裡的設定優先於內建表。",
+        "type": "string",
+        "multiline": true,
+        "default": "",
+        "placeholder": "claude-haiku-5*=200k"
       }
     ]
   },

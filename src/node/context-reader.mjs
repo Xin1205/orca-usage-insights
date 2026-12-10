@@ -1,0 +1,288 @@
+// 每個 AI 房目前的上下文用了多少（繁中版新增）。
+// 改寫自 Context Meter（https://github.com/ellebam/orca-context-meter，MIT，作者 Ellebam）的 src/reader.mjs：
+// 只留 Claude Code 與 Codex 的對話紀錄讀法，改成讀「最近 N 小時有動的房」，所以 Claude 桌面版的房也算得到；
+// 房名改用對話標題（custom-title），視窗大小改成依模型對照表＋設定可改（原版把 claude-opus-5-5 判成 100 萬，實際 50 萬）。
+// 只讀數字與標題，不保留訊息內容，也不寫任何檔案。
+import { open, readdir, stat } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+
+const CHUNK_BYTES = 1 << 20;
+const FIRST_LINE_LIMIT = 1 << 20;
+const SCAN_DEADLINE_MS = 15_000;
+const ONE_MILLION = 1_000_000;
+export const DEFAULT_CLAUDE_WINDOW = 500_000;
+export const DEFAULT_RECENT_HOURS = 2;
+
+// 內建的視窗大小（由上往下比對，第一個符合的算數）。2026-12-10 用 Claude 桌面版 get_usage 核對：claude-opus-5-5 為 500000。
+const BUILT_IN_WINDOWS = [
+  [/\[1m\]$/i, ONE_MILLION],
+  [/^claude-opus-5/i, 500_000],
+];
+
+const CLAUDE_HINTS = ['"usage"', 'compact_boundary', '"custom-title"'];
+const CODEX_HINTS = ['"token_count"', '"compacted"', '"session_meta"', '"turn_context"'];
+
+function fresh(client, path) {
+  return {
+    client,
+    sessionId: basename(path, '.jsonl'),
+    title: null,
+    model: null,
+    workspace: null,
+    lastActivity: null,
+    context: { current: null, peak: null, window: null },
+    compactions: 0,
+  };
+}
+
+function count(value) {
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function observe(session, tokens) {
+  if (!Number.isFinite(tokens)) return;
+  session.context.current = tokens;
+  session.context.peak = Math.max(session.context.peak ?? 0, tokens);
+}
+
+function where(session, cwd) {
+  if (typeof cwd === 'string' && cwd) session.workspace = basename(cwd.replace(/[\\/]+$/, '')) || cwd;
+}
+
+function claudeRecord(session, record) {
+  if (record.type === 'custom-title' && typeof record.customTitle === 'string' && record.customTitle.trim()) {
+    session.title = record.customTitle.trim();
+    return;
+  }
+  if (record.isSidechain) return;
+  if (record.type === 'system' && record.subtype === 'compact_boundary') {
+    const meta = record.compactMetadata ?? {};
+    session.compactions += 1;
+    const before = count(meta.preTokens);
+    if (before !== null) session.context.peak = Math.max(session.context.peak ?? 0, before);
+    const after = count(meta.postTokens);
+    if (after !== null) observe(session, after);
+    else session.context.current = null;
+    return;
+  }
+  if (record.type !== 'assistant') return;
+  const message = record.message ?? {};
+  if (message.model === '<synthetic>') return;
+  const usage = message.usage ?? {};
+  const parts = [usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens];
+  if (count(usage.input_tokens) === null || parts.some((part) => count(part ?? 0) === null)) return;
+  if (typeof message.model === 'string') session.model = message.model;
+  where(session, record.cwd);
+  observe(session, parts.reduce((sum, part) => sum + (part ?? 0), 0));
+}
+
+function codexRecord(session, record) {
+  const payload = record.payload ?? {};
+  if (record.type === 'session_meta') {
+    if (session.named) return;
+    session.named = true;
+    if (typeof payload.id === 'string') session.sessionId = payload.id;
+    where(session, payload.cwd);
+  } else if (record.type === 'turn_context') {
+    if (typeof payload.model === 'string') session.model = payload.model;
+    where(session, payload.cwd);
+  } else if (record.type === 'compacted') {
+    session.compactions += 1;
+    session.context.current = null;
+  } else if (record.type === 'event_msg' && payload.type === 'token_count' && payload.info) {
+    observe(session, count(payload.info.last_token_usage?.total_tokens));
+    const window = count(payload.info.model_context_window);
+    if (window) session.context.window = window;
+  }
+}
+
+const CLIENTS = {
+  claude: { hints: CLAUDE_HINTS, apply: claudeRecord },
+  codex: { hints: CODEX_HINTS, apply: codexRecord },
+};
+
+function applyLine(entry, line) {
+  const { hints, apply } = CLIENTS[entry.session.client];
+  if (!hints.some((hint) => line.includes(hint))) return;
+  let record;
+  try {
+    record = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (record && typeof record === 'object') {
+    if (typeof record.timestamp === 'string') entry.session.lastActivity = record.timestamp;
+    apply(entry.session, record);
+  }
+}
+
+// 每個檔記住讀到哪，下次只讀新增的部分。
+export function createContextReader({ home }) {
+  const cache = new Map();
+  const firstRecords = new Map();
+
+  async function readFrom(client, path, info, deadline) {
+    let entry = cache.get(path);
+    const rewritten = !entry || info.ino !== entry.ino || info.size < entry.offset ||
+      (info.size === entry.size && info.mtimeMs !== entry.mtimeMs);
+    if (rewritten) entry = { ino: info.ino, offset: 0, session: fresh(client, path) };
+    entry.size = info.size;
+    entry.mtimeMs = info.mtimeMs;
+    const handle = await open(path, 'r');
+    try {
+      let rest = Buffer.alloc(0);
+      let position = entry.offset;
+      const buffer = Buffer.alloc(CHUNK_BYTES);
+      while (position < info.size) {
+        if (Date.now() > deadline) break;
+        const { bytesRead } = await handle.read(buffer, 0, CHUNK_BYTES, position);
+        if (!bytesRead) break;
+        position += bytesRead;
+        let data = Buffer.concat([rest, buffer.subarray(0, bytesRead)]);
+        let newline;
+        while ((newline = data.indexOf(10)) !== -1) {
+          applyLine(entry, data.subarray(0, newline).toString('utf8'));
+          entry.offset += newline + 1;
+          data = data.subarray(newline + 1);
+        }
+        rest = data;
+      }
+    } finally {
+      await handle.close();
+    }
+    cache.set(path, entry);
+    return entry.session;
+  }
+
+  // Codex 的子代理與審查串不是獨立的房。
+  async function codexIsMain(path) {
+    if (firstRecords.has(path)) return firstRecords.get(path);
+    let main = true;
+    const handle = await open(path, 'r').catch(() => null);
+    if (handle) {
+      try {
+        const buffer = Buffer.alloc(FIRST_LINE_LIMIT);
+        const { bytesRead } = await handle.read(buffer, 0, FIRST_LINE_LIMIT, 0);
+        const end = buffer.subarray(0, bytesRead).indexOf(10);
+        if (end !== -1) {
+          const record = JSON.parse(buffer.subarray(0, end).toString('utf8'));
+          const source = record?.type === 'session_meta' ? record.payload?.thread_source : undefined;
+          main = !source || source === 'user';
+        }
+      } catch {
+        main = true;
+      } finally {
+        await handle.close();
+      }
+    }
+    firstRecords.set(path, main);
+    return main;
+  }
+
+  /**
+   * 最近 recentHours 小時內有動的房，最滿的在前。
+   * windows：[{ pattern, window }] 使用者設定的視窗大小；claudeDefault：其他 Claude 模型的預設視窗。
+   */
+  async function read({ recentHours = DEFAULT_RECENT_HOURS, claudeRoots = [], codexRoots = [], windows = [], claudeDefault = DEFAULT_CLAUDE_WINDOW } = {}) {
+    const deadline = Date.now() + SCAN_DEADLINE_MS;
+    const cutoff = Date.now() - recentHours * 3_600_000;
+    const roots = {
+      claude: [join(home, '.claude', 'projects'), ...claudeRoots],
+      codex: [join(home, '.codex', 'sessions'), ...codexRoots],
+    };
+    const files = [];
+    for (const root of new Set(roots.claude)) for (const path of await claudeFiles(root)) files.push(['claude', path]);
+    for (const root of new Set(roots.codex)) for (const path of await codexFiles(root)) files.push(['codex', path]);
+    const sessions = [];
+    let complete = true;
+    for (const [client, path] of files) {
+      const info = await stat(path).catch(() => null);
+      if (!info?.isFile() || info.mtimeMs < cutoff) continue;
+      if (Date.now() > deadline) {
+        complete = false;
+        break;
+      }
+      if (client === 'codex' && !(await codexIsMain(path))) continue;
+      const session = await readFrom(client, path, info, deadline).catch(() => null);
+      if (!session || session.context.current === null && session.context.peak === null) continue;
+      const { named, ...plain } = session;
+      sessions.push(withWindow({ ...plain, context: { ...plain.context } }, windows, claudeDefault));
+    }
+    sessions.sort(fullestFirst);
+    return { generatedAt: new Date().toISOString(), recentHours, complete, sessions };
+  }
+
+  return { read };
+}
+
+async function claudeFiles(root) {
+  // 可以是含 projects 的資料夾、projects 本身，或直接放 .jsonl 的資料夾。
+  const base = (await stat(join(root, 'projects')).catch(() => null))?.isDirectory() ? join(root, 'projects') : root;
+  const entries = await readdir(base, { withFileTypes: true }).catch(() => []);
+  const out = entries.filter((e) => e.isFile() && e.name.endsWith('.jsonl')).map((e) => join(base, e.name));
+  const lists = await Promise.all(entries.filter((e) => e.isDirectory()).map(async (project) => {
+    const names = await readdir(join(base, project.name)).catch(() => []);
+    return names.filter((name) => name.endsWith('.jsonl')).map((name) => join(base, project.name, name));
+  }));
+  return [...out, ...lists.flat()];
+}
+
+async function codexFiles(root) {
+  const base = (await stat(join(root, 'sessions')).catch(() => null))?.isDirectory() ? join(root, 'sessions') : root;
+  const entries = await readdir(base, { recursive: true, withFileTypes: true }).catch(() => []);
+  return entries
+    .filter((e) => e.isFile() && e.name.startsWith('rollout-') && e.name.endsWith('.jsonl'))
+    .map((e) => join(e.parentPath ?? e.path, e.name));
+}
+
+/** 設定裡「模型名=視窗大小」一行一個；模型名可用 * 當萬用字元。 */
+export function parseWindows(text) {
+  if (typeof text !== 'string') return [];
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = /^(.+?)\s*[=:]\s*([\d_,]+)\s*([kKmM萬]?)$/.exec(line);
+    if (!m) continue;
+    let window = Number(m[2].replace(/[_,]/g, ''));
+    const unit = m[3].toLowerCase();
+    if (unit === 'k') window *= 1_000;
+    else if (unit === 'm') window *= 1_000_000;
+    else if (unit === '萬') window *= 10_000;
+    if (!Number.isFinite(window) || window <= 0) continue;
+    const pattern = new RegExp(`^${m[1].trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i');
+    out.push({ pattern, window });
+  }
+  return out;
+}
+
+/** 視窗大小：Codex 紀錄裡有就用；否則先看使用者設定，再看內建表，最後用預設。用量已超過時往上調到 100 萬。 */
+export function withWindow(session, windows = [], claudeDefault = DEFAULT_CLAUDE_WINDOW) {
+  const model = session.model ?? '';
+  let window = session.context.window;
+  let source = window ? 'log' : null;
+  if (!window && model) {
+    const user = windows.find(({ pattern }) => pattern.test(model));
+    if (user) [window, source] = [user.window, 'setting'];
+  }
+  if (!window && session.client === 'claude') {
+    const built = BUILT_IN_WINDOWS.find(([pattern]) => pattern.test(model));
+    [window, source] = built ? [built[1], 'built-in'] : [claudeDefault, 'default'];
+  }
+  if (window && (session.context.peak ?? 0) > window && window < ONE_MILLION) [window, source] = [ONE_MILLION, 'raised'];
+  return { ...session, context: { ...session.context, window: window ?? null, windowSource: source } };
+}
+
+export function share(session) {
+  const { current, window } = session.context;
+  return current === null || !window ? null : current / window;
+}
+
+export function fullestFirst(a, b) {
+  return (share(b) ?? -1) - (share(a) ?? -1) || b.compactions - a.compactions || (b.context.current ?? 0) - (a.context.current ?? 0);
+}
+
+/** 房名：對話標題 > 資料夾名 > 對話編號前 8 碼。 */
+export function roomName(session) {
+  return session.title ?? session.workspace ?? session.sessionId.slice(0, 8);
+}

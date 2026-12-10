@@ -1,6 +1,7 @@
 // Breakdown view, Sync dialog and price line: HTML builders from the worker's replies. No DOM
 // access and no dollar math beyond formatting; panel.js owns events and requests.
 import { esc, sparkline, PROVIDER_LABELS } from './charts.mjs'
+import { twd } from '../core/twd.mjs'
 
 export const BUCKET_INFO = {
   startup: { label: '工作階段開場', tip: '在你第一則訊息之前載入的系統提示詞、工具定義和記憶檔。', color: 'var(--s4)' },
@@ -56,12 +57,9 @@ function fieldLabel(field) {
 }
 
 // Dollars: ≈ when estimated, + when some usage is unpriced, — when the value can't be measured.
+// 繁中版：金額一律換成新台幣顯示（匯率見 src/core/twd.mjs）。
 export function usd(n, { est = false, plus = false } = {}) {
-  if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—'
-  const v = Number(n)
-  if (v > 0 && v < 0.0001) return `${est ? '≈' : ''}<$0.0001`
-  const text = v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 0.995 || v === 0 ? v.toFixed(2) : v.toFixed(v < 0.01 ? 4 : 3)
-  return `${est ? '≈' : ''}$${text}${plus ? '+' : ''}`
+  return twd(n, { est, plus })
 }
 
 function share(x) {
@@ -157,7 +155,7 @@ function lastSegment(path) {
 // They overlap, so no total is shown.
 export function findings(view) {
   const list = view.findings || []
-  if (!list.length) return '<p class="muted empty">這段期間沒有超過 1 美元的模式。</p>'
+  if (!list.length) return `<p class="muted empty">這段期間沒有超過 1 美元（約 ${esc(twd(1))}）的模式。</p>`
   return list
     .map((f) => {
       const info = FINDING_INFO[f.kind] || { title: f.kind, what: '' }
@@ -229,7 +227,7 @@ export function syncBody(result) {
   const impact = result.impact
     ? `<p class="impact">最近 30 天：現在 <strong>${esc(usd(result.impact.beforeUsd))}</strong> → 套用預設勾選的變更後 <strong>${esc(usd(result.impact.afterUsd))}</strong>。</p>`
     : ''
-  const fmt = (v) => (v === null || v === undefined ? '—' : `$${Number(v)}`)
+  const fmt = (v) => (v === null || v === undefined ? '—' : `US$${Number(v)}`)
   // The price a ticked row applies (LiteLLM's, else models.dev's); the other source's follows when it differs.
   const proposed = (r) => {
     if (r.status === 'removed') return '移除'
@@ -240,7 +238,7 @@ export function syncBody(result) {
     return `${esc(fmt(first))}${other}`
   }
   const table = rows.length
-    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>每百萬 token 價格</th><th>目前</th><th>新的</th></tr></thead><tbody>${rows
+    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>每百萬 token 牌價（美元）</th><th>目前</th><th>新的</th></tr></thead><tbody>${rows
         .map((r) => {
           const id = `sync-${esc(r.key)}`
           const disabled = r.status === 'overridden' ? ' disabled' : ''

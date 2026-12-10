@@ -20,7 +20,7 @@
 
   <nav class="controls" aria-label="篩選">
     <div class="seg" role="radiogroup" aria-label="檢視" id="view">
-      <button role="radio" data-view="usage" aria-checked="true">用量</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1">細目</button>
+      <button role="radio" data-view="usage" aria-checked="true">用量</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1">細目</button><button role="radio" data-view="context" aria-checked="false" tabindex="-1">上下文</button>
     </div>
     <div class="seg" role="radiogroup" aria-label="期間" id="ranges">
       <button role="radio" data-range="1d" aria-checked="false" tabindex="-1">今天</button><button role="radio" data-range="7d" aria-checked="true">7 天</button><button role="radio" data-range="30d" aria-checked="false" tabindex="-1">30 天</button><button role="radio" data-range="90d" aria-checked="false" tabindex="-1">90 天</button><button role="radio" data-range="all" aria-checked="false" tabindex="-1">全部</button><button role="radio" data-range="custom" aria-checked="false" tabindex="-1" aria-controls="custom-range">自訂</button>
@@ -149,7 +149,7 @@
       </article>
     </div>
 
-    <p class="footnote muted">資料來自這台電腦的 Claude Code、Codex 對話紀錄與 OpenCode 本機資料庫（含 Orca 的帳號資料夾），以及設定裡加的資料夾和 SSH 主機。各帳號的紀錄合併計算。用量資料不會傳到任何地方。費用是以 API 定價估算。</p>
+    <p class="footnote muted">資料來自這台電腦的 Claude Code、Codex 對話紀錄與 OpenCode 本機資料庫（含 Orca 的帳號資料夾），以及設定裡加的資料夾和 SSH 主機。各帳號的紀錄合併計算。用量資料不會傳到任何地方。費用是以 API 牌價（美元）估算，再依設定的匯率換成新台幣。</p>
   </section>
   <section id="bd" aria-label="細目" hidden>
     <p id="bd-status" class="status" role="status" hidden></p>
@@ -169,6 +169,15 @@
       <article class="card" id="bd-not" hidden></article>
       <p class="footnote muted" id="bd-foot"></p>
     </div>
+  </section>
+
+  <section id="ctx" aria-label="上下文" hidden>
+    <article class="card">
+      <header><h2>每個房的上下文</h2><span class="muted small" id="ctx-sub"></span></header>
+      <p id="ctx-status" class="muted small" role="status" hidden></p>
+      <ul class="ctx-list" id="ctx-list"></ul>
+    </article>
+    <p class="footnote muted">讀這台電腦的 Claude Code（含 Claude 桌面版的房）和 Codex 對話紀錄，最滿的在前。70% 起變黃、90% 起變紅；Claude Code 大約 93% 會自動壓縮。視窗大小以紀錄為準，紀錄沒寫的照內建表（Opus 5、Sonnet 5 為 50 萬），可在設定改。只讀數字和房名，不讀對話內容。改寫自 Context Meter（Ellebam，MIT）。</p>
   </section>
 
   <section id="prices" class="prices" aria-label="價格" hidden></section>

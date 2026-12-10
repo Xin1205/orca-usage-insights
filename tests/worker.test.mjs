@@ -63,7 +63,8 @@ function mockOrca({ settings = {}, workspaces = () => ({ workspaces: [] }) } = {
   };
   mock.listeners = {};
   mock.emit = (name, payload) => (mock.listeners[name] || []).forEach((fn) => fn(payload));
-  mock.statusUpdates = () => mock.hostCalls.filter(([method]) => method === 'statusBar.update').map(([, args]) => args);
+  mock.statusUpdates = () => mock.hostCalls.filter(([method, args]) => method === 'statusBar.update' && args?.id === 'today').map(([, args]) => args);
+  mock.contextUpdates = () => mock.hostCalls.filter(([method, args]) => method === 'statusBar.update' && args?.id === 'context').map(([, args]) => args);
   mock.callsTo = (name) => mock.hostCalls.filter(([method]) => method === name);
   mock.changedPosts = () => mock.posts.filter(([name]) => name === 'usage.changed').length;
   return mock;
@@ -180,7 +181,7 @@ test('manifest is the trusted worker with exactly the declared keys', () => {
   assert.equal(manifest.pluginApi, 1)
   assert.deepEqual(manifest.engines, { orca: '>=1.4.248' })
   assert.deepEqual(Object.keys(manifest.contributes).sort(), ['commands', 'events', 'panels', 'settings', 'statusBarItems'])
-  assert.deepEqual(manifest.contributes.statusBarItems, [{ id: 'today', text: '—', icon: 'bar-chart-3', tooltip: '用量分析', command: 'toggleSidebar' }])
+  assert.deepEqual(manifest.contributes.statusBarItems, [{ id: 'today', text: '—', icon: 'bar-chart-3', tooltip: '用量分析', command: 'toggleSidebar' }, { id: 'context', text: '上下文 —', icon: 'gauge', tooltip: '上下文最滿的房', command: 'toggleSidebar' }])
   assert.deepEqual(manifest.contributes.commands, [{ id: 'toggleSidebar', title: '用量分析：顯示或隱藏右側邊欄', action: 'sidebar.right.toggle' }])
   assert.deepEqual(manifest.contributes.events, [{ on: 'agent.status.changed' }])
   assert.deepEqual(manifest.contributes.panels, [{ id: 'insights', title: '用量分析', icon: 'bar-chart-3', entry: 'panel/index.html' }])
@@ -191,7 +192,7 @@ test('manifest is the trusted worker with exactly the declared keys', () => {
 
 test('manifest declares the source settings as multiline strings', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'orca-plugin.json'), 'utf8'))
-  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'sshHosts', 'disabledFolders', 'defaultRange'])
+  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'sshHosts', 'disabledFolders', 'defaultRange', 'usdToTwd', 'contextRecentHours', 'contextDefaultWindow', 'contextWindows'])
   for (const setting of manifest.contributes.settings.slice(0, 4)) {
     assert.deepEqual(Object.keys(setting), ['key', 'title', 'description', 'type', 'multiline', 'default', 'placeholder'])
     assert.equal(setting.type, 'string')
@@ -222,6 +223,7 @@ test('startWorker registers the usage.report, usage.refresh and price handlers',
   const worker = startWorker(mock.orca, fakeScanner(), { now: NOON, pollMs: 60_000 });
   await worker.ready;
   assert.deepEqual([...mock.handlers.keys()].sort(), [
+    'context.read',
     'prices.apply',
     'prices.reset',
     'prices.status',
@@ -361,7 +363,7 @@ test('status bar shows today tokens and estimated cost on start', async () => {
   const [update] = mock.statusUpdates();
   assert.equal(update.id, 'today');
   assert.equal(update.text, '今天 1M');
-  assert.match(update.tooltip, /^今天：1M token · 預估 \$3\.00/);
+  assert.match(update.tooltip, /^今天：1M token · 約 NT\$99\.3（以 API 牌價估）/);
   await worker.stop();
 });
 
@@ -372,7 +374,7 @@ test('status bar shows $0.00 when today has only unpriced usage', async () => {
   await worker.ready;
   const [update] = mock.statusUpdates();
   assert.equal(update.text, '今天 1.2k');
-  assert.match(update.tooltip, /^今天：1\.2k token · 預估 \$0\.00/);
+  assert.match(update.tooltip, /^今天：1\.2k token · 約 NT\$0（以 API 牌價估）/);
   await worker.stop();
 });
 
@@ -871,7 +873,7 @@ test('statusText shows today tokens, cost and cache hit rate', async () => {
   const { statusText } = await import('../src/worker.mjs');
   const t = statusText({ today: { total: 4_200_000_000, costUsd: 271.9 }, daily: [{ input: 10, cacheRead: 990, cacheWrite: 0 }] });
   assert.equal(t.text, '今天 4.2B');
-  assert.equal(t.tooltip, '今天：4.2B token · 預估 $271.90 · 快取命中 99.0%。點一下可顯示或隱藏側邊欄。');
+  assert.equal(t.tooltip, '今天：4.2B token · 約 NT$9,000（以 API 牌價估） · 快取命中 99.0%。點一下可顯示或隱藏側邊欄。');
   assert.match(statusText({}).tooltip, /還沒用到快取/);
 });
 
