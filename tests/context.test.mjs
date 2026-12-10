@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+// 房的資料夾要真的存在才會被算進來，測試用系統暫存資料夾當房的資料夾。
+const WORK = tmpdir();
 import { createContextReader, parseWindows, withWindow, roomName } from '../src/node/context-reader.mjs';
 import { contextStatus } from '../src/worker.mjs';
 import { twd, setTwdRate, parseTwdRate, DEFAULT_TWD_RATE } from '../src/core/twd.mjs';
@@ -14,7 +17,7 @@ function home() {
   return dir;
 }
 
-const assistant = (model, input, read, write, cwd = 'C:\\work') =>
+const assistant = (model, input, read, write, cwd = WORK) =>
   JSON.stringify({ type: 'assistant', timestamp: '2026-12-10T05:00:00Z', cwd, message: { model, usage: { input_tokens: input, cache_read_input_tokens: read, cache_creation_input_tokens: write } } });
 
 test('Claude 的房：token＝輸入＋快取讀＋快取寫，房名用對話標題，Opus 5 視窗 50 萬', async () => {
@@ -110,7 +113,7 @@ test('今天與 7 天：今天取最後一天，7 天加總後再除', () => {
 test('每個房的命中率：Claude 同一則回覆拆成多行只算一次，側鏈不算', async () => {
   const dir = home();
   const file = join(dir, '.claude', 'projects', 'C--work', 'room.jsonl');
-  const line = (id, input, read, write, extra = {}) => JSON.stringify({ type: 'assistant', requestId: `r-${id}`, timestamp: '2026-12-10T05:00:00Z', cwd: 'C:\\work', ...extra, message: { id, model: 'claude-opus-5-5', usage: { input_tokens: input, cache_read_input_tokens: read, cache_creation_input_tokens: write } } });
+  const line = (id, input, read, write, extra = {}) => JSON.stringify({ type: 'assistant', requestId: `r-${id}`, timestamp: '2026-12-10T05:00:00Z', cwd: WORK, ...extra, message: { id, model: 'claude-opus-5-5', usage: { input_tokens: input, cache_read_input_tokens: read, cache_creation_input_tokens: write } } });
   writeFileSync(file, [
     line('m1', 10, 0, 90),
     line('m1', 10, 0, 90),
@@ -129,7 +132,7 @@ test('每個房的命中率：Codex 用最新的 total_token_usage，input_token
   mkdirSync(folder, { recursive: true });
   const count = (input, cached) => JSON.stringify({ type: 'event_msg', timestamp: '2026-12-10T05:00:00Z', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: input, cached_input_tokens: cached }, last_token_usage: { total_tokens: input }, model_context_window: 258400 } } });
   writeFileSync(join(folder, 'rollout-a.jsonl'), [
-    JSON.stringify({ type: 'session_meta', payload: { id: 'codex-1', cwd: 'C:\\work' } }),
+    JSON.stringify({ type: 'session_meta', payload: { id: 'codex-1', cwd: WORK } }),
     count(100, 50),
     count(400, 300),
   ].join('\n') + '\n');
@@ -137,4 +140,14 @@ test('每個房的命中率：Codex 用最新的 total_token_usage，input_token
   assert.equal(s.client, 'codex');
   assert.deepEqual({ input: s.cache.input, read: s.cache.read, write: s.cache.write }, { input: 100, read: 300, write: 0 });
   assert.equal(s.cache.hitRate, 0.75);
+});
+
+test('房的資料夾已不存在（房或專案已刪）就不算進來', async () => {
+  const dir = home();
+  const gone = join(dir, '.claude', 'projects', 'C--work', 'gone.jsonl');
+  const live = join(dir, '.claude', 'projects', 'C--work', 'live.jsonl');
+  writeFileSync(gone, assistant('claude-opus-5-5', 1, 450000, 0, join(dir, '已刪的工作副本')) + '\n');
+  writeFileSync(live, assistant('claude-opus-5-5', 1, 1000, 0) + '\n');
+  const answer = await createContextReader({ home: dir }).read({ recentHours: 2 });
+  assert.deepEqual(answer.sessions.map((s) => s.sessionId), ['live']);
 });

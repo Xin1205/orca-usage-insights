@@ -50,6 +50,7 @@ function observe(session, tokens) {
 }
 
 function where(session, cwd) {
+  if (typeof cwd === 'string' && cwd) session.cwd = cwd;
   if (typeof cwd === 'string' && cwd) session.workspace = basename(cwd.replace(/[\\/]+$/, '')) || cwd;
 }
 
@@ -224,7 +225,9 @@ export function createContextReader({ home }) {
       if (client === 'codex' && !(await codexIsMain(path))) continue;
       const session = await readFrom(client, path, info, deadline).catch(() => null);
       if (!session || session.context.current === null && session.context.peak === null) continue;
-      const { named, seen, ...plain } = session;
+      // 繁中版：房的資料夾已不存在（房或專案已刪、工作副本已清），就不算進來。
+      if (session.cwd && !(await stat(session.cwd).catch(() => null))?.isDirectory()) continue;
+      const { named, seen, cwd, ...plain } = session;
       const cache = { ...plain.cache, hitRate: hitRate(plain.cache) };
       sessions.push(withWindow({ ...plain, cache, context: { ...plain.context } }, windows, claudeDefault));
     }
