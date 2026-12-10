@@ -48,11 +48,13 @@ for (const range of ['1d', '7d', '30d', '90d', 'all']) {
   for (const f of top.findings || []) explains[f.id] = await handlers.get('usage.explain')({ range, findingId: f.id }, {})
   if (range === '7d') console.log(`breakdown ready in ${Date.now() - t0} ms`)
 }
+const context = await handlers.get('context.read')(undefined, {})
 const prices = await handlers.get('prices.status')(undefined, {})
 const sync = args.includes('--sync') ? await handlers.get('prices.sync')(undefined, {}) : null
 await worker.stop()
 const shim = `<script>window.__USAGE_PREVIEW__ = (() => { const R = ${JSON.stringify(reports)}; const V = ${JSON.stringify(views)}; const E = ${JSON.stringify(explains)}; const P = ${JSON.stringify(prices)}; const S = ${JSON.stringify(sync)}; return async (name, input = {}) => {
   if (name === 'prices.status') return P
+  if (name === 'context.read') return ${JSON.stringify(context)}
   if (name === 'prices.sync' && S) return S
   if (name === 'usage.explain') return E[input.findingId] || { prompt: 'Not captured in this preview.', estTokens: 0 }
   if (name === 'usage.breakdown') return V[JSON.stringify([input.range, input.path || []])] || V[JSON.stringify([input.range, []])]
@@ -61,7 +63,7 @@ const shim = `<script>window.__USAGE_PREVIEW__ = (() => { const R = ${JSON.strin
 const html = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8')
   .replace('<html lang="en">', `<html lang="en" class="${light ? 'light' : 'dark'}">`)
   .replace('<script>', `${shim}<script>`)
-const click = cost ? `<script>setTimeout(() => document.querySelector('[data-metric=cost]')?.click(), 300)</script>` : showBreakdown ? `<script>setTimeout(() => document.querySelector('[data-view=breakdown]')?.click(), 300)</script>` : ''
+const click = args.includes('--context') ? `<script>setTimeout(() => document.querySelector('[data-view=context]')?.click(), 300)</script>` : cost ? `<script>setTimeout(() => document.querySelector('[data-metric=cost]')?.click(), 300)</script>` : showBreakdown ? `<script>setTimeout(() => document.querySelector('[data-view=breakdown]')?.click(), 300)</script>` : ''
 writeFileSync(out, html.replace('</body>', `${click}</body>`))
 console.log(`Wrote ${out}`)
 process.exit(0)
