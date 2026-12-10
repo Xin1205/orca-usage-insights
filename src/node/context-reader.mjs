@@ -1,11 +1,12 @@
 // 每個 AI 房目前的上下文用了多少（繁中版新增）。
 // 改寫自 Context Meter（https://github.com/ellebam/orca-context-meter，MIT，作者 Ellebam）的 src/reader.mjs：
 // 只留 Claude Code 與 Codex 的對話紀錄讀法，改成讀「最近 N 小時有動的房」，所以 Claude 桌面版的房也算得到；
-// 房名改用對話標題（custom-title），視窗大小改成依模型對照表＋設定可改（原版把 claude-opus-5-5 判成 100 萬，實際 50 萬）。
+// 房名改用對話標題（custom-title，1.3.4 起再備援 agent-name、summary），視窗大小改成依模型對照表＋設定可改（原版把 claude-opus-5-5 判成 100 萬，實際 50 萬）。
 // 只讀數字與標題，不保留訊息內容，也不寫任何檔案。
 import { open, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { hitRate } from '../core/cache-hit.mjs';
+import { addAssistant, createSpeedState, markStart, outputSpeed } from '../core/output-speed.mjs';
 
 const CHUNK_BYTES = 1 << 20;
 const FIRST_LINE_LIMIT = 1 << 20;
@@ -20,7 +21,10 @@ const BUILT_IN_WINDOWS = [
   [/^claude-opus-5/i, 500_000],
 ];
 
-const CLAUDE_HINTS = ['"usage"', 'compact_boundary', '"custom-title"'];
+// 1.3.4：多讀 agent-name、summary（房名備援）、user 與 api-request（只取時間，算輸出速度）。
+const CLAUDE_HINTS = ['"usage"', 'compact_boundary', '"custom-title"', '"agent-name"', '"type":"summary"', '"type":"user"', '"type":"api-request",'];
+// Claude 桌面版與 Orca 幫房取名時會另開一個一次性的對話，它不是房，不列出來（2026-12-11 在這台電腦的紀錄裡看到的兩種開頭）。
+const HELPER_PROMPTS = [/^\uFEFF?\s*Write a short, specific title\b/i, /^\uFEFF?\s*Name this chat from the user's first request\b/i];
 const CODEX_HINTS = ['"token_count"', '"compacted"', '"session_meta"', '"turn_context"'];
 
 function fresh(client, path) {
@@ -28,6 +32,10 @@ function fresh(client, path) {
     client,
     sessionId: basename(path, '.jsonl'),
     title: null,
+    titles: { custom: null, agent: null, summary: null },
+    helper: false,
+    firstUserSeen: false,
+    speed: createSpeedState(),
     model: null,
     workspace: null,
     lastActivity: null,
@@ -54,12 +62,46 @@ function where(session, cwd) {
   if (typeof cwd === 'string' && cwd) session.workspace = basename(cwd.replace(/[\\/]+$/, '')) || cwd;
 }
 
+function text(value) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/** 房名來源（1.3.4）：custom-title（Claude Code／桌面版的對話標題，改名後會再寫一筆，取最新）＞ agent-name ＞ summary（舊版 Claude Code）。 */
+function retitle(session) {
+  const { custom, agent, summary } = session.titles;
+  session.title = custom ?? agent ?? summary ?? null;
+}
+
+function firstPrompt(message) {
+  const content = message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.find((part) => part?.type === 'text' && typeof part.text === 'string')?.text ?? '';
+  return '';
+}
+
 function claudeRecord(session, record) {
-  if (record.type === 'custom-title' && typeof record.customTitle === 'string' && record.customTitle.trim()) {
-    session.title = record.customTitle.trim();
+  if (record.type === 'custom-title' || record.type === 'agent-name' || record.type === 'summary') {
+    const value = text(record.type === 'custom-title' ? record.customTitle : record.type === 'agent-name' ? record.agentName : record.summary);
+    if (value) {
+      session.titles[record.type === 'custom-title' ? 'custom' : record.type === 'agent-name' ? 'agent' : 'summary'] = value;
+      retitle(session);
+    }
     return;
   }
   if (record.isSidechain) return;
+  if (record.type === 'api-request') {
+    markStart(session.speed, record.timestamp);
+    return;
+  }
+  if (record.type === 'user') {
+    markStart(session.speed, record.timestamp);
+    if (!session.firstUserSeen) {
+      session.firstUserSeen = true;
+      // 只拿開頭比對是不是取名用的一次性對話，不保留文字。
+      session.helper = HELPER_PROMPTS.some((pattern) => pattern.test(firstPrompt(record.message).slice(0, 200)));
+    }
+    return;
+  }
   if (record.type === 'system' && record.subtype === 'compact_boundary') {
     const meta = record.compactMetadata ?? {};
     session.compactions += 1;
@@ -78,6 +120,7 @@ function claudeRecord(session, record) {
   if (count(usage.input_tokens) === null || parts.some((part) => count(part ?? 0) === null)) return;
   if (typeof message.model === 'string') session.model = message.model;
   where(session, record.cwd);
+  addAssistant(session.speed, message.id, record.timestamp, usage.output_tokens);
   // 同一則回覆會拆成好幾行寫入、帶同樣的 usage，用 message.id＋requestId 只算一次。
   const key = typeof message.id === 'string' && message.id ? `${message.id}:${record.requestId ?? ''}` : null;
   if (!key || !session.seen.has(key)) {
@@ -225,11 +268,12 @@ export function createContextReader({ home }) {
       if (client === 'codex' && !(await codexIsMain(path))) continue;
       const session = await readFrom(client, path, info, deadline).catch(() => null);
       if (!session || session.context.current === null && session.context.peak === null) continue;
+      if (session.helper && !session.title) continue;
       // 繁中版：房的資料夾已不存在（房或專案已刪、工作副本已清），就不算進來。
       if (session.cwd && !(await stat(session.cwd).catch(() => null))?.isDirectory()) continue;
-      const { named, seen, cwd, ...plain } = session;
+      const { named, seen, cwd, titles, helper, firstUserSeen, speed, ...plain } = session;
       const cache = { ...plain.cache, hitRate: hitRate(plain.cache) };
-      sessions.push(withWindow({ ...plain, cache, context: { ...plain.context } }, windows, claudeDefault));
+      sessions.push(withWindow({ ...plain, cache, outputSpeed: outputSpeed(speed), context: { ...plain.context } }, windows, claudeDefault));
     }
     sessions.sort(fullestFirst);
     return { generatedAt: new Date().toISOString(), recentHours, complete, sessions };

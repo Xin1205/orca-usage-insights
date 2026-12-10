@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "usage-insights",
   "name": "用量分析（Usage Insights 繁中合併版）",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "execution": "trusted-worker",
   "description": "（繁中合併版）用圖表看 Claude Code、Codex 和 OpenCode 的 token 用量與預估費用（以 API 牌價估、換成新台幣），可依日期、專案、模型和電腦分類；「細目」拆到每個檔案或指令；「上下文」列出最近有動的每個房用了幾成上下文，底部顯示最滿的房。只讀本機對話紀錄和你自己加的 SSH 主機。併入 Context Meter（Ellebam，MIT）的讀取方式。",
   "author": {
@@ -155,6 +155,13 @@
         "multiline": true,
         "default": "",
         "placeholder": "claude-haiku-5*=200k"
+      },
+      {
+        "key": "showOutputSpeed",
+        "title": "底部顯示每秒輸出速度",
+        "description": "在底部「最滿 xx%」後面接「輸出 42 tok/s」：最後動的那個 Claude Code 房，最近 5 輪回覆平均每秒輸出幾個 token（從送出請求算到回覆寫完，含等第一個字的時間）。Codex 的房不算。",
+        "type": "boolean",
+        "default": true
       }
     ]
   },

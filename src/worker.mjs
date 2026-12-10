@@ -123,7 +123,7 @@ export function startWorker(orca, scanner, {
   const inFlight = new Set();
 
   let lastExtra = { claude: [], codex: [], disabled: [] };
-  let lastContext = { recentHours: DEFAULT_RECENT_HOURS, windows: [], claudeDefault: DEFAULT_CLAUDE_WINDOW };
+  let lastContext = { recentHours: DEFAULT_RECENT_HOURS, windows: [], claudeDefault: DEFAULT_CLAUDE_WINDOW, showSpeed: true };
   let digestScanner = null;
   let digestJob = null;
   let lastDigests = null;
@@ -411,6 +411,7 @@ export function startWorker(orca, scanner, {
       recentHours: Number.isFinite(hours) && hours > 0 && hours <= 720 ? hours : DEFAULT_RECENT_HOURS,
       windows: parseWindows(settings?.contextWindows),
       claudeDefault: Number.isFinite(claudeDefault) && claudeDefault >= 1000 ? claudeDefault : DEFAULT_CLAUDE_WINDOW,
+      showSpeed: speedSetting(settings?.showOutputSpeed),
     };
     return {
       claude: folderList(settings?.extraClaudeFolders, 'Extra Claude Code folder'),
@@ -663,7 +664,7 @@ export function startWorker(orca, scanner, {
       const report = reportFor(gathered.records, { range: '7d', catalog: await priceBook.catalog() });
       await orca.host.call('statusBar.update', { id: STATUS_ID, ...statusText(report) });
       try {
-        await orca.host.call('statusBar.update', { id: CONTEXT_STATUS_ID, ...contextStatus(await readContext()) });
+        await orca.host.call('statusBar.update', { id: CONTEXT_STATUS_ID, ...contextStatus(await readContext(), { showSpeed: lastContext.showSpeed }) });
       } catch (error) {
         orca.log(`Usage Insights: context: ${shortMessage(error)}`);
       }
@@ -909,8 +910,24 @@ export function statusText(report) {
   };
 }
 
+// 設定「底部顯示輸出速度」：預設開，只有明確關掉（false／"false"／"off"）才不顯示。
+export function speedSetting(value) {
+  return !(value === false || (typeof value === 'string' && /^(false|off|0|no)$/i.test(value.trim())));
+}
+
+// 最近有動的房（有算得出速度的）裡，最後動的那一個。
+export function latestSpeed(sessions) {
+  let best = null;
+  for (const s of sessions ?? []) {
+    if (!s?.outputSpeed) continue;
+    if (!best || String(s.lastActivity ?? '') > String(best.lastActivity ?? '')) best = s;
+  }
+  return best;
+}
+
 // 底部「最滿的房」：文字是百分比，滑過看前幾名，70% 黃、90% 紅。
-export function contextStatus(answer) {
+// 1.3.4：後面接「輸出 42 tok/s」＝最後動的房最近幾輪的平均輸出速度（設定可關）。
+export function contextStatus(answer, { showSpeed = true } = {}) {
   const rows = answer?.sessions ?? [];
   const top = rows[0];
   const topShare = top ? share(top) : null;
@@ -918,14 +935,19 @@ export function contextStatus(answer) {
     return { text: '上下文 —', tone: 'neutral', tooltip: `最近 ${answer?.recentHours ?? DEFAULT_RECENT_HOURS} 小時沒有房在動。點一下開用量面板。` };
   }
   const tone = topShare >= CONTEXT_DANGER ? 'danger' : topShare >= CONTEXT_WARNING ? 'warning' : 'neutral';
-  const lines = ['上下文最滿的房：'];
+  const fast = showSpeed ? latestSpeed(rows) : null;
+  const speed = fast ? Math.round(fast.outputSpeed.tokensPerSecond) : null;
+  const lines = fast
+    ? [`輸出速度 ${speed} tok/s：${fast.name ?? roomName(fast)} 最近 ${fast.outputSpeed.turns} 輪平均（含等第一個字的時間）`, '上下文最滿的房：']
+    : ['上下文最滿的房：'];
   for (const s of rows) {
     const value = share(s);
     const line = `${value === null ? '—' : `${Math.round(value * 100)}%`} ${s.name ?? roomName(s)}`;
     if ([...lines, line].join('\n').length > TOOLTIP_LIMIT) break;
     lines.push(line);
   }
-  return { text: `最滿 ${Math.round(topShare * 100)}%`, tone, tooltip: lines.join('\n') };
+  const text = `最滿 ${Math.round(topShare * 100)}%${fast ? ` · 輸出 ${speed} tok/s` : ''}`;
+  return { text, tone, tooltip: lines.join('\n') };
 }
 
 function filesOf(result) {
