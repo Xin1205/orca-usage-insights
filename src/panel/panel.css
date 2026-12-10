@@ -438,6 +438,11 @@ button.src:disabled { cursor: progress; opacity: .7; }
 .ctx-list li.danger-tone .ctx-bar span { background: var(--orca-destructive, #e34948); }
 .ctx-list li.danger-tone .pct { color: var(--orca-destructive, #e34948); }
 .ctx-meta { font-size: 12px; }
+.ctx-cache { display: flex; gap: 24px; flex-wrap: wrap; }
+.ctx-cache-cell { display: flex; flex-direction: column; gap: 2px; }
+.ctx-cache-cell .label { font-size: 12px; color: var(--muted-fg); }
+.ctx-cache-cell .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctx-cache-note { margin: 8px 0 0; }
 
 /* 能按的一律看得出是按鈕（筑馨 2026-12-10）：有框、有底、圓角、滑過變色、手指游標。 */
 .link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }

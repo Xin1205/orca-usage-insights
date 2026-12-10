@@ -567,10 +567,17 @@ export function contextRows(answer) {
     const tone = share === null ? '' : share >= 0.9 ? 'danger-tone' : share >= 0.7 ? 'warn-tone' : ''
     const pctText = share === null ? '—' : `${Math.round(share * 100)}%`
     const size = `${compact(current ?? 0)} / ${window ? compact(window) : '?'}`
-    const bits = [CTX_CLIENT[s.client] || s.client, s.model, size, window ? `視窗：${CTX_WINDOW_NOTE[windowSource] || windowSource}` : '', s.compactions ? `壓縮過 ${s.compactions} 次` : '', s.lastActivity ? ctxAgo(s.lastActivity) : ''].filter(Boolean)
+    const hit = s.cache?.hitRate
+    const hitText = Number.isFinite(hit) ? `快取命中 ${pct1(hit)}` : ''
+    const bits = [CTX_CLIENT[s.client] || s.client, s.model, size, hitText, window ? `視窗：${CTX_WINDOW_NOTE[windowSource] || windowSource}` : '', s.compactions ? `壓縮過 ${s.compactions} 次` : '', s.lastActivity ? ctxAgo(s.lastActivity) : ''].filter(Boolean)
     const width = share === null ? 0 : Math.min(100, share * 100)
     return `<li class="${tone}"><div class="ctx-row"><span class="name" title="${esc(s.name)}">${esc(s.name)}</span><span class="pct">${esc(pctText)}</span></div><div class="ctx-bar"><span style="width:${width.toFixed(1)}%"></span></div><div class="ctx-meta muted">${esc(bits.join(' · '))}</div></li>`
   }).join('')
+}
+// 今天／最近 7 天整體命中率（繁中版新增）。
+export function cacheSummaryHtml(cache) {
+  const cell = (label, rate) => `<div class="ctx-cache-cell"><span class="label">${esc(label)}</span><span class="value">${Number.isFinite(rate) ? pct1(rate) : '—'}</span></div>`
+  return cell('今天', cache?.today) + cell('最近 7 天', cache?.week)
 }
 async function loadContext() {
   $('ctx-status').hidden = true
@@ -578,6 +585,7 @@ async function loadContext() {
     const answer = await request('context.read')
     $('ctx-sub').textContent = `最近 ${answer.recentHours} 小時有動的房 · ${ctxAgo(answer.generatedAt)}更新`
     $('ctx-list').innerHTML = contextRows(answer)
+    $('ctx-cache').innerHTML = cacheSummaryHtml(answer.cache)
     if (!answer.complete) {
       $('ctx-status').textContent = '紀錄太多，這次沒讀完，下次更新會補上。'
       $('ctx-status').hidden = false

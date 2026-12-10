@@ -445,6 +445,11 @@ button.src:disabled { cursor: progress; opacity: .7; }
 .ctx-list li.danger-tone .ctx-bar span { background: var(--orca-destructive, #e34948); }
 .ctx-list li.danger-tone .pct { color: var(--orca-destructive, #e34948); }
 .ctx-meta { font-size: 12px; }
+.ctx-cache { display: flex; gap: 24px; flex-wrap: wrap; }
+.ctx-cache-cell { display: flex; flex-direction: column; gap: 2px; }
+.ctx-cache-cell .label { font-size: 12px; color: var(--muted-fg); }
+.ctx-cache-cell .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctx-cache-note { margin: 8px 0 0; }
 
 /* 能按的一律看得出是按鈕（筑馨 2026-12-10）：有框、有底、圓角、滑過變色、手指游標。 */
 .link-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
@@ -622,6 +627,11 @@ button.src:disabled { cursor: progress; opacity: .7; }
   </section>
 
   <section id="ctx" aria-label="上下文" hidden>
+    <article class="card" id="ctx-cache-card">
+      <header><h2>提示快取命中率</h2><span class="muted small">Claude Code＋Codex</span></header>
+      <div class="ctx-cache" id="ctx-cache"></div>
+      <p class="muted small ctx-cache-note">命中率高＝重讀便宜；長房命中率低代表每則都在重付整段對話的錢。</p>
+    </article>
     <article class="card">
       <header><h2>每個房的上下文</h2><span class="muted small" id="ctx-sub"></span></header>
       <p id="ctx-status" class="muted small" role="status" hidden></p>
@@ -2113,10 +2123,17 @@ function contextRows(answer) {
     const tone = share === null ? '' : share >= 0.9 ? 'danger-tone' : share >= 0.7 ? 'warn-tone' : ''
     const pctText = share === null ? '—' : `${Math.round(share * 100)}%`
     const size = `${compact(current ?? 0)} / ${window ? compact(window) : '?'}`
-    const bits = [CTX_CLIENT[s.client] || s.client, s.model, size, window ? `視窗：${CTX_WINDOW_NOTE[windowSource] || windowSource}` : '', s.compactions ? `壓縮過 ${s.compactions} 次` : '', s.lastActivity ? ctxAgo(s.lastActivity) : ''].filter(Boolean)
+    const hit = s.cache?.hitRate
+    const hitText = Number.isFinite(hit) ? `快取命中 ${pct1(hit)}` : ''
+    const bits = [CTX_CLIENT[s.client] || s.client, s.model, size, hitText, window ? `視窗：${CTX_WINDOW_NOTE[windowSource] || windowSource}` : '', s.compactions ? `壓縮過 ${s.compactions} 次` : '', s.lastActivity ? ctxAgo(s.lastActivity) : ''].filter(Boolean)
     const width = share === null ? 0 : Math.min(100, share * 100)
     return `<li class="${tone}"><div class="ctx-row"><span class="name" title="${esc(s.name)}">${esc(s.name)}</span><span class="pct">${esc(pctText)}</span></div><div class="ctx-bar"><span style="width:${width.toFixed(1)}%"></span></div><div class="ctx-meta muted">${esc(bits.join(' · '))}</div></li>`
   }).join('')
+}
+// 今天／最近 7 天整體命中率（繁中版新增）。
+function cacheSummaryHtml(cache) {
+  const cell = (label, rate) => `<div class="ctx-cache-cell"><span class="label">${esc(label)}</span><span class="value">${Number.isFinite(rate) ? pct1(rate) : '—'}</span></div>`
+  return cell('今天', cache?.today) + cell('最近 7 天', cache?.week)
 }
 async function loadContext() {
   $('ctx-status').hidden = true
@@ -2124,6 +2141,7 @@ async function loadContext() {
     const answer = await request('context.read')
     $('ctx-sub').textContent = `最近 ${answer.recentHours} 小時有動的房 · ${ctxAgo(answer.generatedAt)}更新`
     $('ctx-list').innerHTML = contextRows(answer)
+    $('ctx-cache').innerHTML = cacheSummaryHtml(answer.cache)
     if (!answer.complete) {
       $('ctx-status').textContent = '紀錄太多，這次沒讀完，下次更新會補上。'
       $('ctx-status').hidden = false

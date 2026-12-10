@@ -7,6 +7,7 @@ import v8 from 'node:v8';
 import vm from 'node:vm';
 import { compact } from './core/format.mjs';
 import { buildReport } from './core/report.mjs';
+import { cacheHitSummary } from './core/cache-hit.mjs';
 import { normalizeQuery, parseDateDay } from './core/query.mjs';
 import { createRecordStore } from './core/record-store.mjs';
 import { asTable, distinctNames } from './core/table.mjs';
@@ -147,8 +148,21 @@ export function startWorker(orca, scanner, {
   orca.panels.handle('usage.explain', (input) => track(async () => explain(parseExplainInput(input, now()))));
   orca.panels.handle('context.read', () => track(async () => {
     await readConfig();
-    return readContext();
+    const [context, cache] = await Promise.all([readContext(), cacheSummary()]);
+    return { ...context, cache };
   }));
+
+  // 今天與最近 7 天的整體快取命中率（繁中版新增）。用既有的掃描快取，不另外讀檔、不另開計時器；算不出來就回 null。
+  async function cacheSummary() {
+    try {
+      const gathered = await gather({ force: false, detach: true });
+      const report = reportFor(gathered.records, { range: '7d', catalog: await priceBook.catalog() });
+      return cacheHitSummary(report.daily);
+    } catch (error) {
+      orca.log(`Usage Insights: cache summary: ${shortMessage(error)}`);
+      return null;
+    }
+  }
   orca.panels.handle('sources.toggle', (input) => track(async () => toggleSource(parseToggleInput(input))));
 
   // The digest scan runs only from here, never from the poll or the agent rescan.

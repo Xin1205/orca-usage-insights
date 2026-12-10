@@ -172,6 +172,11 @@
   </section>
 
   <section id="ctx" aria-label="上下文" hidden>
+    <article class="card" id="ctx-cache-card">
+      <header><h2>提示快取命中率</h2><span class="muted small">Claude Code＋Codex</span></header>
+      <div class="ctx-cache" id="ctx-cache"></div>
+      <p class="muted small ctx-cache-note">命中率高＝重讀便宜；長房命中率低代表每則都在重付整段對話的錢。</p>
+    </article>
     <article class="card">
       <header><h2>每個房的上下文</h2><span class="muted small" id="ctx-sub"></span></header>
       <p id="ctx-status" class="muted small" role="status" hidden></p>

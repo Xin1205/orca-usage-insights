@@ -5,6 +5,7 @@
 // 只讀數字與標題，不保留訊息內容，也不寫任何檔案。
 import { open, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { hitRate } from '../core/cache-hit.mjs';
 
 const CHUNK_BYTES = 1 << 20;
 const FIRST_LINE_LIMIT = 1 << 20;
@@ -32,6 +33,9 @@ function fresh(client, path) {
     lastActivity: null,
     context: { current: null, peak: null, window: null },
     compactions: 0,
+    // 整個房從頭到現在的快取數字（繁中版新增，用來算命中率）。
+    cache: { input: 0, read: 0, write: 0 },
+    seen: new Set(),
   };
 }
 
@@ -73,6 +77,14 @@ function claudeRecord(session, record) {
   if (count(usage.input_tokens) === null || parts.some((part) => count(part ?? 0) === null)) return;
   if (typeof message.model === 'string') session.model = message.model;
   where(session, record.cwd);
+  // 同一則回覆會拆成好幾行寫入、帶同樣的 usage，用 message.id＋requestId 只算一次。
+  const key = typeof message.id === 'string' && message.id ? `${message.id}:${record.requestId ?? ''}` : null;
+  if (!key || !session.seen.has(key)) {
+    if (key) session.seen.add(key);
+    session.cache.input += usage.input_tokens;
+    session.cache.read += usage.cache_read_input_tokens ?? 0;
+    session.cache.write += usage.cache_creation_input_tokens ?? 0;
+  }
   observe(session, parts.reduce((sum, part) => sum + (part ?? 0), 0));
 }
 
@@ -91,6 +103,13 @@ function codexRecord(session, record) {
     session.context.current = null;
   } else if (record.type === 'event_msg' && payload.type === 'token_count' && payload.info) {
     observe(session, count(payload.info.last_token_usage?.total_tokens));
+    // Codex 的 total_token_usage 是這個房的累計值，直接取最新一筆；input_tokens 已含快取。
+    const total = payload.info.total_token_usage;
+    const input = count(total?.input_tokens);
+    if (input !== null) {
+      const read = Math.min(input, count(total.cached_input_tokens) ?? 0);
+      session.cache = { input: input - read, read, write: 0 };
+    }
     const window = count(payload.info.model_context_window);
     if (window) session.context.window = window;
   }
@@ -205,8 +224,9 @@ export function createContextReader({ home }) {
       if (client === 'codex' && !(await codexIsMain(path))) continue;
       const session = await readFrom(client, path, info, deadline).catch(() => null);
       if (!session || session.context.current === null && session.context.peak === null) continue;
-      const { named, ...plain } = session;
-      sessions.push(withWindow({ ...plain, context: { ...plain.context } }, windows, claudeDefault));
+      const { named, seen, ...plain } = session;
+      const cache = { ...plain.cache, hitRate: hitRate(plain.cache) };
+      sessions.push(withWindow({ ...plain, cache, context: { ...plain.context } }, windows, claudeDefault));
     }
     sessions.sort(fullestFirst);
     return { generatedAt: new Date().toISOString(), recentHours, complete, sessions };
